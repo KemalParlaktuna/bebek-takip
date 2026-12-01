@@ -71,12 +71,13 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 - Gezinme (Aralık 2026, Fireball Antrenman tasarımı): alt menü Ana sayfa / Geçmiş / (+ ortada, öne taşan) / Rapor / İlaçlar;
   sağ üstte zil (okunmamış bildirimler, rozetli; dokununca okunur/silinir, "Hepsini okundu say") ve dişli (bu cihazda bildirim,
   beslenme hatırlatma süresi, tema açık/koyu/cihaz, çıkış, `?admin=1` ile yönetici). Ana sekmelerde mavi kapak:
-  ana sayfada Google adı + fotoğraf ("Hoş geldin"), dokununca Profil (emzirme Sol/Sağ toplamları: bugün, son 7 gün). Sekmeler arası kaydırma yok.
+  ana sayfada Google adı + fotoğraf ("Hoş geldin"), dokununca Profil (emzirme Sol/Sağ toplamları: bugün, son 7 gün — sadece annenin profilinde, ilk adı "Ekin" ile eşlenir). Sekmeler arası kaydırma yok.
 - + menüsü olay tipleri: Beslenme, Bez, İlaç, Kusma, Ateş, Doktor ziyareti, Diğer. Sunucuda Beslenme/Bez kendi türü; diğerleri
   `type: 'Diğer'` + `event` ('İlaç/damla verildi', 'Kusma', 'Ateş ölçüldü', 'Doktor ziyareti', 'Diğer: …'); `logic.js` `kindOf()` eşler.
 - Formu dolduran seçilmez: giriş yapan kişinin `allowed` listesindeki adı.
 - Bez: Çiş / Kaka / Krem / Yıldız hapları (hiçbiri = kuru); fotoğraf isteğe bağlı. Kaka rengi/miktarı/kıvamı ve pişik artık sorulmuyor
   (eski kayıtlarda duruyor, düzenlemede korunur). `starred` her kayıtta olabilir; detay penceresinden yıldızlanır (`setStar`).
+- Doktor ziyareti: sadece tarih sorulur (kayıt 00:00'a yazılır, listede/raporda saat gösterilmez).
 - Kusma: Az / Orta / Fışkırır (`vomit`); fışkırır raporda uyarı. Beslenmede gaz ve gelme sorulmuyor.
 - 15 dk meme kuralı: aynı tarafta toplam <15 dk ise sonraki emzirme o memeyle başlar, kalan süre gösterilir.
 - Beslenme kalemi: "⏱ Bıraktı: süreyi güncelle" süreyi başlangıç saatinden şu ana göre hesaplar (zorunlu değil).
@@ -88,8 +89,8 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 - Android geri tuşu açık pencereyi kapatır, sekmeler arasında geri gider.
 - Geçmiş: Filtre (olay tipi + içerik: bezde çiş/kaka/kuru/fotoğraflı/eski kaka rengi, ilaç adı, ateş ≥38, kusma miktarı, yıldızlı;
   isteğe bağlı tarih aralığı) ve Sıralama düğmeleri. İçerik süzgecinde o tür/aralıktaki kayıtların hepsi okunup istemcide sayfalanır; tarih seçilmezse son 90 gün.
-- Doktor raporu: varsayılan aralık son doktor ziyaretinden bugüne (yoksa son 7 gün). Özet kutuları: bez, ıslak, kirli, beslenme,
-  ort. aralık. Günlük tablo, 24 saatlik haftalık zaman çizelgesi (renk girilmemiş kaka kahverengi daire).
+- Doktor raporu: varsayılan aralık son doktor ziyaretinden bugüne (yoksa son 7 gün). Özet kutuları: bez, ıslak, kirli, beslenme
+  (ortalama beslenme aralığı kaldırıldı). Günlük tablo, 24 saatlik haftalık zaman çizelgesi (renk girilmemiş kaka kahverengi daire).
 - "Şu an beslenme giriliyor" kilidi Aralık 2026'da kaldırıldı (beslenmeyi tek kişi giriyor).
 - Firebase Hosting + kendi alan adına taşıma konuşuldu, sonraya bırakıldı.
 

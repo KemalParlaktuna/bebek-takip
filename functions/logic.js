@@ -337,7 +337,7 @@ export function toClient(r) {
   return {
     id: String(r.id),
     ts: ev,
-    time: fmt(ev, 'dd.MM.yyyy HH:mm'),
+    time: fmt(ev, kindOf(r) === 'Doktor' ? 'dd.MM.yyyy' : 'dd.MM.yyyy HH:mm'),   // doktor ziyaretinde sadece gün
     isoDate: fmt(ev, 'yyyy-MM-dd'),
     isoTime: fmt(ev, 'HH:mm'),
     user: str('user'),
@@ -446,11 +446,11 @@ export function buildReport(recs, startIso, endIso) {
   for (let d = 0; d < dayCount; d++) {
     const key = fmt(start + d * 86400000 + 12 * 3600000, 'yyyy-MM-dd');
     if (days[key]) continue;
-    days[key] = { diapers: 0, wet: 0, dirty: 0, feeds: 0, breastFeeds: 0, breastMin: 0, left: 0, right: 0, sutMl: 0, mamaMl: 0, gaps: [] };
+    days[key] = { diapers: 0, wet: 0, dirty: 0, feeds: 0, breastFeeds: 0, breastMin: 0, left: 0, right: 0, sutMl: 0, mamaMl: 0 };
     order.push(key);
   }
 
-  const colors = {}, alarms = [], events = [], feedTimes = [], timeline = [];
+  const colors = {}, alarms = [], events = [], timeline = [];
   const tot = { diapers: 0, wet: 0, dirty: 0, feeds: 0, breastFeeds: 0, breastMin: 0, left: 0, right: 0, sutMl: 0, mamaMl: 0 };
   const n = (v) => Number(v) || 0;
 
@@ -458,7 +458,7 @@ export function buildReport(recs, startIso, endIso) {
     const key = fmt(r.eventAt, 'yyyy-MM-dd');
     const day = days[key];
     if (!day) continue;
-    const when = fmt(r.eventAt, 'dd.MM.yyyy HH:mm');
+    const when = fmt(r.eventAt, kindOf(r) === 'Doktor' ? 'dd.MM.yyyy' : 'dd.MM.yyyy HH:mm');
     const evMin = minuteOfDay(r.eventAt);
     const note = String(r.note || '');
     if (r.type === 'Bez') {
@@ -492,8 +492,6 @@ export function buildReport(recs, startIso, endIso) {
         if (it.kind === 'meme') timeline.push({ day: dk, m: im, t: 'meme', dur: n(it.sure), label: it.meme + ' meme ' + n(it.sure) + ' dk' });
         else timeline.push({ day: dk, m: im, t: 'bottle', label: (it.kind === 'mama' ? 'Mama ' : 'Sağılmış süt ') + n(it.ml) + ' ml' });
       }
-      if (feedTimes.length) day.gaps.push((r.eventAt - feedTimes[feedTimes.length - 1]) / 60000);
-      feedTimes.push(r.eventAt);
       if (r.vomit && String(r.vomit).indexOf('Fışkır') === 0) alarms.push({ time: when, text: 'Fışkırır tarzda kusma', note });
     } else {
       const hasTemp = !(r.temp === '' || r.temp === null || r.temp === undefined);
@@ -503,17 +501,12 @@ export function buildReport(recs, startIso, endIso) {
     }
   }
 
-  let allGaps = [];
   const dayList = order.map((k) => {
     const x = days[k];
-    allGaps = allGaps.concat(x.gaps);
-    const avg = x.gaps.length ? x.gaps.reduce((a, b) => a + b, 0) / x.gaps.length : null;
     const p = k.split('-');
     return {
       iso: k, date: p[2] + '.' + p[1] + '.' + p[0], diapers: x.diapers, wet: x.wet, dirty: x.dirty, feeds: x.feeds, breastFeeds: x.breastFeeds,
-      breastMin: x.breastMin, left: x.left, right: x.right, sutMl: x.sutMl, mamaMl: x.mamaMl,
-      avgGapMin: avg === null ? '' : Math.round(avg),
-      maxGapMin: x.gaps.length ? Math.round(Math.max(...x.gaps)) : ''
+      breastMin: x.breastMin, left: x.left, right: x.right, sutMl: x.sutMl, mamaMl: x.mamaMl
     };
   });
 
@@ -531,8 +524,6 @@ export function buildReport(recs, startIso, endIso) {
       breastMinPerDay: Math.round(tot.breastMin / dayCount), leftTotal: tot.left, rightTotal: tot.right,
       sutMlPerDay: Math.round(tot.sutMl / dayCount), mamaMlPerDay: Math.round(tot.mamaMl / dayCount),
       diapersPerDay: r1(tot.diapers / dayCount),
-      avgGapMin: allGaps.length ? Math.round(allGaps.reduce((a, b) => a + b, 0) / allGaps.length) : '',
-      maxGapMin: allGaps.length ? Math.round(Math.max(...allGaps)) : '',
       totals: tot
     },
     days: dayList, colors: colorList, alarms, events, timeline

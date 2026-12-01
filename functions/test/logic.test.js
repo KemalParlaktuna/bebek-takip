@@ -116,7 +116,6 @@ test('Doktor raporu gün sayıları ve alarmlar', () => {
   assert.equal(rep.dayCount, 2);
   assert.equal(rep.days[0].diapers, 1);
   assert.equal(rep.days[1].feeds, 2);
-  assert.equal(rep.days[1].avgGapMin, 180);
   assert.equal(rep.alarms.length, 1);
   assert.equal(rep.timeline.length, 4);
   assert.equal(rep.timeline.find((t) => t.t === 'dirty' || t.t === 'both').col, 'Kırmızı/kanlı');
@@ -150,7 +149,8 @@ test('Olay tipleri, yıldız ve geçmiş süzgeci', () => {
   assert.ok(L.matchRecord(k, { kind: 'Kusma', vomit: 'Fışkırır' }));
   const rep = L.buildReport([k], '2026-11-16', '2026-11-16');
   assert.equal(rep.alarms[0].text, 'Fışkırır tarzda kusma');
-  assert.equal(L.toClient(L.buildRecord({ id: 'd1', kayitTuru: 'Diğer', dolduran: 'A', olayZamani: '2026-11-16T10:00', neOldu: 'Doktor ziyareti' }, null, '', now)).kind, 'Doktor');
+  const doc = L.toClient(L.buildRecord({ id: 'd1', kayitTuru: 'Diğer', dolduran: 'A', olayZamani: '2026-11-16T00:00', neOldu: 'Doktor ziyareti' }, null, '', now));
+  assert.deepEqual([doc.kind, doc.time], ['Doktor', '16.11.2026'], 'doktor ziyaretinde saat gösterilmez');
 });
 
 test('Sheets satırına ve geri dönüşüm', () => {

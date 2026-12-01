@@ -1299,7 +1299,7 @@
         </div>
       </div>
     </div>
-    <div class="card">
+    <div class="card hidden" id="breastCard">
       <label class="sec-title">🤱 Emzirme toplamları</label>
       <div id="breastTotals" class="report-muted">Yükleniyor...</div>
     </div>
@@ -1453,7 +1453,7 @@
               <input type="date" id="editTarih" class="date-native" aria-label="Olay tarihi">
             </div>
           </div>
-          <div class="edit-field">
+          <div class="edit-field" id="editSaatField">
             <label>Olay Saati</label>
             <input type="time" id="editSaat" style="height:44px;font-size:16px;">
           </div>
@@ -2302,7 +2302,6 @@
           tile(sm.wetPerDay, 'Günlük ort. ıslak bez') +
           tile(sm.dirtyPerDay, 'Günlük ort. kirli bez') +
           tile(sm.feedsPerDay, 'Günlük ort. beslenme') +
-          tile(dur(sm.avgGapMin), 'Ort. beslenme aralığı') +
           '</div>';
         h += renderTimelines(rep);
 
@@ -2319,7 +2318,7 @@
 
         // Günlük tablo
         var cols = [['date', 'Tarih'], ['diapers', 'Toplam bez'], ['wet', 'Islak'], ['dirty', 'Kirli'], ['feeds', 'Beslenme'],
-                    ['breastFeeds', 'Emzirme'], ['avgGapMin', 'Ort. aralık', 1]];
+                    ['breastFeeds', 'Emzirme']];
         h += '<div class="report-section"><h3>📅 Günlük Döküm</h3><div class="table-scroll"><table class="report-table"><thead><tr>' +
              cols.map(function(c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>';
         rep.days.forEach(function(d) {
@@ -2726,6 +2725,7 @@
         $('editTarih').value = r.isoDate;
         syncDateText('editTarih');
         $('editSaat').value = r.isoTime;
+        $('editSaatField').classList.toggle('hidden', r.kind === 'Doktor');
 
         var isBez = (r.type === 'Bez');
         var isBeslenme = (r.type === 'Beslenme');
@@ -2768,7 +2768,8 @@
 
         function fail(msg) { alert(msg); saveBtn.disabled = false; saveBtn.textContent = '💾 Kaydet'; }
 
-        var tarih = $('editTarih').value, saat = $('editSaat').value;
+        var tarih = $('editTarih').value;
+        var saat = r.type === 'Diğer' && $('editNeOlduSelect').value === 'Doktor ziyareti' ? '00:00' : $('editSaat').value;
         if (!tarih || !saat) { alert('Tarih ve saat boş olamaz.'); return; }
 
         saveBtn.disabled = true;
@@ -3432,10 +3433,14 @@
       function applyBoot(res) {
         if (res.email) showProfile(res);
         state.userName = res.defaultName || res.displayName || (res.email || '').split('@')[0];
+        // Emzirme toplamları sadece annenin profilinde (depo herkese açık: tam ad yazılmaz, ilk adla eşlenir)
+        state.isMom = [res.displayName, res.defaultName].some(function(n) { return /^ekin(\s|$)/i.test(String(n || '').trim()); });
       }
 
       // Profil: emzirme toplamları (bugün ve son 7 gün; rapordaki hesapla aynı)
       function initProfile() {
+        $('breastCard').classList.toggle('hidden', !state.isMom);
+        if (!state.isMom) return;
         var end = new Date(), start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6);
         runApi().withSuccessHandler(function(rep) {
           var t = rep.summary.totals, today = rep.days[rep.days.length - 1] || {};
@@ -3523,7 +3528,8 @@
         state.kayitTuru = val;
         KIND_LIST.forEach(function(k) { $(KINDS[k].sec).classList.toggle('hidden', k !== val); });
         $('submitBar').classList.remove('hidden');
-        $('dateTitle').textContent = val === 'Doktor' ? 'Ziyaret tarihi ve saati' : 'Olay tarihi ve saati';
+        $('dateTitle').textContent = val === 'Doktor' ? 'Ziyaret tarihi' : 'Olay tarihi ve saati';
+        $('btnOpenTimeModal').classList.toggle('hidden', val === 'Doktor');   // doktor ziyaretinde saat sorulmaz
         if (currentTab === 'new') $('barTitle').textContent = newTitle();
       }
 
@@ -3716,6 +3722,7 @@
         $('editBoxIlac').classList.toggle('hidden', v !== 'İlaç/damla verildi');
         $('editBoxAtes').classList.toggle('hidden', v !== 'Ateş ölçüldü');
         $('editBoxKusma').classList.toggle('hidden', v !== 'Kusma');
+        $('editSaatField').classList.toggle('hidden', v === 'Doktor ziyareti');
       }
 
       function handlePhotoSelected(file) {
@@ -4244,7 +4251,7 @@
           });
         }
 
-        var saat = isBeslenme ? state.feedItems[0].startTime : pad2(state.selectedHour) + ':' + pad2(state.selectedMinute);
+        var saat = isBeslenme ? state.feedItems[0].startTime : k === 'Doktor' ? '00:00' : pad2(state.selectedHour) + ':' + pad2(state.selectedMinute);
         var notId = KINDS[k].texts[KINDS[k].texts.length - 1];   // her tipin son metin alanı nottur
         var bezDurumu = state.cis && state.kaka ? 'Çiş + kaka' : state.cis ? 'Sadece çiş' : state.kaka ? 'Sadece kaka' : 'Kuru';
 

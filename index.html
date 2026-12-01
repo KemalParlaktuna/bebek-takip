@@ -174,6 +174,8 @@
       .events-table td.dash { display: none; }
     }
     .alarm-cell { color: var(--danger); font-weight: 700; }
+    .ev-hide { display: none !important; }
+    @media print { .ev-hide { display: table-row !important; } }   /* yazdırırken hepsi */
     @media print {
       .status-bar, .no-print, .print-btn, .err-banner, .toast { display: none !important; }
       body { padding: 0 !important; background: #fff; color: #000; }
@@ -2325,10 +2327,10 @@
           }).join('') + '</ul></div>';
         }
 
-        // İlaç / ateş / diğer
-        h += '<div class="report-section"><h3>💊 İlaç, Kusma, Ateş, Doktor ve Diğer</h3>';
+        // İlaç / kusma / ateş / diğer (10'arlı sayfa)
+        h += '<div class="report-section"><h3>💊 İlaç, Kusma, Ateş ve Diğer</h3>';
         if (rep.events.length) {
-          h += '<div class="table-scroll"><table class="report-table events-table"><thead><tr>' +
+          h += '<div class="table-scroll"><table class="report-table events-table" id="evTable"><thead><tr>' +
                '<th>Tarih / Saat</th><th>Olay</th><th>Ayrıntı</th><th>Not</th></tr></thead><tbody>' +
                rep.events.map(function(ev) {
                  var d = describeEvent(ev);
@@ -2336,12 +2338,30 @@
                  return '<tr><td>' + esc(ev.time) + '</td><td>' + esc(d.title) + '</td><td class="' + cls + '">' + esc(d.detail) +
                         '</td><td' + (ev.note ? '' : ' class="dash"') + '>' + esc(ev.note || '–') + '</td></tr>';
                }).join('') + '</tbody></table></div>';
+          if (rep.events.length > EV_PAGE) {
+            h += '<div class="pagination-bar no-print"><button type="button" class="page-btn" id="evPrev">◀ Önceki</button>' +
+                 '<div class="page-info" id="evInfo"></div><button type="button" class="page-btn" id="evNext">Sonraki ▶</button></div>';
+          }
         } else {
           h += '<div class="report-muted">Kayıt yok.</div>';
         }
         h += '</div>';
 
         $('reportBody').innerHTML = h;
+        showEventsPage(1);
+      }
+
+      var EV_PAGE = 10, evPage = 1;
+      function showEventsPage(p) {
+        var t = $('evTable');
+        if (!t) return;
+        var rows = t.tBodies[0].rows, pages = Math.max(1, Math.ceil(rows.length / EV_PAGE));
+        evPage = Math.min(Math.max(1, p), pages);
+        for (var i = 0; i < rows.length; i++) rows[i].classList.toggle('ev-hide', Math.floor(i / EV_PAGE) + 1 !== evPage);
+        if (!$('evInfo')) return;
+        $('evInfo').textContent = 'Sayfa ' + evPage + ' / ' + pages + ' (' + rows.length + ' kayıt)';
+        $('evPrev').disabled = evPage <= 1;
+        $('evNext').disabled = evPage >= pages;
       }
 
       function dayStartTs(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getTime(); }
@@ -3881,6 +3901,7 @@
             return;
           }
 
+          if (target.id === 'evPrev' || target.id === 'evNext') { showEventsPage(evPage + (target.id === 'evNext' ? 1 : -1)); return; }
           if (target.id === 'btnPrevPage') { if (state.currentPage > 1) { state.currentPage--; loadHistory(); } return; }
           if (target.id === 'btnNextPage') { if (state.currentPage < (state.totalPages || 1)) { state.currentPage++; loadHistory(); } return; }
 

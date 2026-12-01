@@ -151,6 +151,7 @@ test('Olay tipleri, yıldız ve geçmiş süzgeci', () => {
   assert.equal(rep.alarms[0].text, 'Fışkırır tarzda kusma');
   const doc = L.toClient(L.buildRecord({ id: 'd1', kayitTuru: 'Diğer', dolduran: 'A', olayZamani: '2026-11-16T00:00', neOldu: 'Doktor ziyareti' }, null, '', now));
   assert.deepEqual([doc.kind, doc.time], ['Doktor', '16.11.2026'], 'doktor ziyaretinde saat gösterilmez');
+  assert.equal(L.buildReport([L.buildRecord({ id: 'd2', kayitTuru: 'Diğer', dolduran: 'A', olayZamani: '2026-11-16T00:00', neOldu: 'Doktor ziyareti' }, null, '', now), k], '2026-11-16', '2026-11-16').events.length, 1, 'doktor ziyareti listelenmez');
 });
 
 test('Sheets satırına ve geri dönüşüm', () => {

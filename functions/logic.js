@@ -494,6 +494,7 @@ export function buildReport(recs, startIso, endIso) {
       }
       if (r.vomit && String(r.vomit).indexOf('Fışkır') === 0) alarms.push({ time: when, text: 'Fışkırır tarzda kusma', note });
     } else {
+      if (kindOf(r) === 'Doktor') continue;   // doktor ziyareti raporda listelenmez
       const hasTemp = !(r.temp === '' || r.temp === null || r.temp === undefined);
       events.push({ time: when, event: String(r.event || ''), med: String(r.med || ''), temp: hasTemp ? n(r.temp) : '', vomit: String(r.vomit || ''), note });
       if (hasTemp && n(r.temp) >= 38) alarms.push({ time: when, text: 'Ateş ' + n(r.temp) + ' °C', note });

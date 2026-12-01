@@ -21,7 +21,6 @@ Yaklaşık 7 aile üyesi aynı anda kullanır. Arayüz ve tüm metinler **Türk�
   - `records/{id}`: kayıtlar (tarihler ms sayı, boş alanlar `''`, beslenme kalemleri `items` dizisi).
   - `photos/{id}`: bez fotoğrafı (küçültülmüş data URL, <1 MB). Kayıtta `hasPhoto: true`.
   - `allowed/{normEmail}`: izinli hesaplar `{name}` — sadece sunucu yazar (`APP_CONFIG`'den).
-  - `locks/beslenme`: "şu an beslenme giriliyor" işareti (3 dk yenilenmezse geçersiz).
   - `notify/{normEmail}`: kişisel bildirim ayarları; `devices/{tokenHash}`: bildirim alan cihazlar.
   - `meta/migration`: taşıma bilgisi; `cutover: true` olmadan Sheets yedeği çalışmaz.
 - **Giriş:** Google Identity Services (eski GCP projesi `bebek-takip-514718`'deki OAuth istemcisi) → ID belgesi →
@@ -30,10 +29,11 @@ Yaklaşık 7 aile üyesi aynı anda kullanır. Arayüz ve tüm metinler **Türk�
 - **Güvenlik kuralları:** `firestore.rules` — yalnızca `allowed` listesindeki doğrulanmış Google hesapları okur/yazar.
   `normEmail` (Gmail'de nokta ve +etiket yok sayılır) kurallarda, `functions/logic.js`'te ve istemcide aynı olmalı.
 - **Sunucu (Cloud Functions v2, Node 22, europe-west3)** — `functions/index.js`:
-  - `notifyCron`: 5 dk'da bir; beslenme hatırlatması (plan saatinden X dk önce) ve "X saattir bez değişmedi" (gece 23–07 susturulabilir).
-  - `pushTest`: deneme bildirimi (ana arayüzde düğmesi kaldırıldı, fonksiyon duruyor).
+  - `notifyCron`: 5 dk'da bir; beslenme hatırlatması (plan saatinden X dk önce). Her izinli kişi için `inbox/{id}` ({email,title,body,at})
+    yazar (zil listesi; okununca istemci siler, 7 günden eskiyi sunucu siler), cihazı varsa telefona da gönderir.
   - `sheetsBackup`: her gece 03:30 Firestore → Google Sheets ("Veri" ve "Beslenme Kalemleri" sayfaları birebir üzerine yazılır).
   - `adminImport`, `adminBackupNow`, `adminSyncAllowed`: yönetici işlemleri (arayüzde `?admin=1` ile Bildirimler sayfasında görünür).
+    `adminImport` geçişten (`cutover`) sonra reddeder: Sheets artık sadece yedek, içe aktarmak veriyi geri alırdı.
   - Ayarlar `process.env.APP_CONFIG` (JSON: `allowed`, `admin`, `spreadsheetId`, `photoFolderId`) — GitHub gizli bilgisinden gelir.
   - Sheets/Drive erişimi fonksiyonların hizmet hesabıyla: `807179326328-compute@developer.gserviceaccount.com` (dosya ona paylaşıldı).
 - **Ortak mantık:** `functions/logic.js` — hem istemci (`src/backend.js` içine paketlenir) hem sunucu kullanır:
@@ -60,24 +60,38 @@ Yaklaşık 7 aile üyesi aynı anda kullanır. Arayüz ve tüm metinler **Türk�
 npm install                      # kökte: esbuild + firebase (istemci paketi için)
 npm run build:client             # src/backend.js + functions/logic.js -> firebase-app.js
 npm test                         # functions/test/logic.test.js
+# Kural testi (Java 21 gerekir; PR'da .github/workflows/rules-test.yml çalıştırır):
+npx firebase-tools@15 emulators:exec --only firestore --project demo-bebek "node functions/test/rules.test.js"
 (cd functions && npm install)    # sunucu bağımlılıkları
 ```
 Arayüzü denemek için gerçek Firebase yerine sahte bir `firebase-app.js` (aynı dışa aktarımlar, localStorage'da veri)
 yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 
 ## Özellikler (unutulmasın)
-- Kayıt türleri: Bez (durum, pişik, krem, kaka miktarı/rengi/kıvamı, fotoğraf), Beslenme (meme/mama/sağılmış süt kalemleri,
-  aralarda gaz, sonraki beslenme planı popup'ı: varsayılan 2,5 sa, ±15 dk), Diğer (ilaç seçimi listeden, ateş).
+- Gezinme (Aralık 2026, Fireball Antrenman tasarımı): alt menü Ana sayfa / Geçmiş / (+ ortada, öne taşan) / Rapor / İlaçlar;
+  sağ üstte zil (okunmamış bildirimler, rozetli; dokununca okunur/silinir, "Hepsini okundu say") ve dişli (bu cihazda bildirim,
+  beslenme hatırlatma süresi, tema açık/koyu/cihaz, çıkış, `?admin=1` ile yönetici). Ana sekmelerde mavi kapak:
+  ana sayfada Google adı + fotoğraf ("Hoş geldin"), dokununca Profil (emzirme Sol/Sağ toplamları: bugün, son 7 gün). Sekmeler arası kaydırma yok.
+- + menüsü olay tipleri: Beslenme, Bez, İlaç, Kusma, Ateş, Doktor ziyareti, Diğer. Sunucuda Beslenme/Bez kendi türü; diğerleri
+  `type: 'Diğer'` + `event` ('İlaç/damla verildi', 'Kusma', 'Ateş ölçüldü', 'Doktor ziyareti', 'Diğer: …'); `logic.js` `kindOf()` eşler.
+- Formu dolduran seçilmez: giriş yapan kişinin `allowed` listesindeki adı.
+- Bez: Çiş / Kaka / Krem / Yıldız hapları (hiçbiri = kuru); fotoğraf isteğe bağlı. Kaka rengi/miktarı/kıvamı ve pişik artık sorulmuyor
+  (eski kayıtlarda duruyor, düzenlemede korunur). `starred` her kayıtta olabilir; detay penceresinden yıldızlanır (`setStar`).
+- Kusma: Az / Orta / Fışkırır (`vomit`); fışkırır raporda uyarı. Beslenmede gaz ve gelme sorulmuyor.
 - 15 dk meme kuralı: aynı tarafta toplam <15 dk ise sonraki emzirme o memeyle başlar, kalan süre gösterilir.
+- Beslenme kalemi: "⏱ Bıraktı: süreyi güncelle" süreyi başlangıç saatinden şu ana göre hesaplar (zorunlu değil).
 - İlaç planı: gerektiğinde / günde X kez / X günde 1 / X bezde 1; sayı, başlangıç günü ve saat kullanıcıdan.
-  Bezle takip edilenler (ör. pişik kremi) ana sayfada ayrı şeritte "son verilişten beri X bez". Eski sabit 3 bezlik krem sayacı kaldırıldı.
+  Bezle takip edilenler (ör. pişik kremi) ana sayfada ayrı şeritte "son verilişten beri X bez".
+- Bildirim: sadece beslenme hatırlatması (bez bildirimi kaldırıldı).
 - Telefonda sayı girişi uygulamanın kendi tuş takımıyla (sistem klavyesi açılmaz); tarih GG/AA/YYYY.
-- Yarım kalan form taslağı telefonda saklanır (12 saat); kayıt gönderimi kuyrukla arka planda (internetsiz de çalışır).
+- Yarım kalan form taslağı telefonda saklanır (12 saat, `bebek_taslak_v2`); kayıt gönderimi kuyrukla arka planda (internetsiz de çalışır).
 - Android geri tuşu açık pencereyi kapatır, sekmeler arasında geri gider.
-- Doktor raporu: günlük tablo, süreler "X sa Y dk", 24 saatlik haftalık zaman çizelgesi
-  (üstte beslenme şeridi; ortada kaka: miktar=şekil daire/kare/üçgen, renk=gerçek kaka rengi; altta çiş ✓/✗; kuru bez iki satırda ✗).
-- "Şu an beslenme giriliyor" işareti: diğerlerinin durum kartında görünür; aynı anda Beslenme açan için form kilitlenir,
-  "Yine de ben gireyim" ile devralınır.
+- Geçmiş: Filtre (olay tipi + içerik: bezde çiş/kaka/kuru/fotoğraflı/eski kaka rengi, ilaç adı, ateş ≥38, kusma miktarı, yıldızlı;
+  isteğe bağlı tarih aralığı) ve Sıralama düğmeleri. İçerik süzgecinde o tür/aralıktaki kayıtların hepsi okunup istemcide sayfalanır; tarih seçilmezse son 90 gün.
+- Doktor raporu: varsayılan aralık son doktor ziyaretinden bugüne (yoksa son 7 gün). Özet kutuları: bez, ıslak, kirli, beslenme,
+  ort. aralık. Günlük tablo, 24 saatlik haftalık zaman çizelgesi (renk girilmemiş kaka kahverengi daire).
+- "Şu an beslenme giriliyor" kilidi Aralık 2026'da kaldırıldı (beslenmeyi tek kişi giriyor).
+- Firebase Hosting + kendi alan adına taşıma konuşuldu, sonraya bırakıldı.
 
 ## Geçmiş
 - Önce Google Apps Script + Sheets ile çalışıyordu (kod sadece Kemal'de, depoda yok). 16 Kasım 2026'da Firestore'a geçildi;

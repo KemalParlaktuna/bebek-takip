@@ -53,11 +53,6 @@ service cloud.firestore {
         && request.resource.data.active is bool;
     }
 
-    // "Şu an biri beslenme giriyor" işareti
-    match /locks/{name} {
-      allow read, write: if allowed();
-    }
-
     // Kişiye özel bildirim ayarları
     match /notify/{email} {
       allow read, write: if allowed() && email == me();
@@ -68,6 +63,12 @@ service cloud.firestore {
       allow read: if allowed() && resource.data.email == me();
       allow create, update: if allowed() && request.resource.data.email == me();
       allow delete: if allowed() && resource.data.email == me();
+    }
+
+    // Zil listesindeki bildirimler: sunucu yazar, kişi kendininkini okur ve okuyunca siler
+    match /inbox/{id} {
+      allow read, delete: if allowed() && resource.data.email == me();
+      allow create, update: if false;
     }
 
     match /meta/{doc} {

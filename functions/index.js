@@ -1,7 +1,6 @@
 /**
  * Bebek Takip — Firebase Cloud Functions (europe-west3)
- *  - notifyCron:  5 dakikada bir beslenme / bez hatırlatmaları
- *  - pushTest:    "Deneme bildirimi gönder"
+ *  - notifyCron:  5 dakikada bir beslenme hatırlatması (zil listesi + telefon bildirimi)
  *  - sheetsBackup: her gece kayıtları Google Sheets'e yedekler (Günlük Özet / Doktor Raporu sayfaları çalışmaya devam eder)
  *  - adminImport / adminBackupNow: tek seferlik taşıma ve elle yedek (sadece yönetici)
  *
@@ -32,8 +31,9 @@ function config() {
 
 /* ---------------- ortak ---------------- */
 
-async function recentRecords(n = 150) {
-  const snap = await db.collection('records').orderBy('eventAt', 'desc').limit(n).get();
+// Hatırlatma sadece beslenme bilgisine bakar (sonraki plan + 15 dk meme kuralı); 5 dk'da bir çalıştığı için az okunur
+async function recentFeeds(n = 30) {
+  const snap = await db.collection('records').where('type', '==', 'Beslenme').orderBy('eventAt', 'desc').limit(n).get();
   return snap.docs.map((d) => d.data());
 }
 
@@ -74,15 +74,6 @@ async function removeDevices(tokens) {
   await batch.commit();
 }
 
-async function requireAllowed(req) {
-  const email = req.auth && req.auth.token && req.auth.token.email_verified ? req.auth.token.email : '';
-  if (!email) throw new HttpsError('unauthenticated', 'Giriş yapılmamış.');
-  const me = L.normEmail(email);
-  const doc = await db.doc('allowed/' + me).get();
-  if (!doc.exists) throw new HttpsError('permission-denied', 'Bu hesabın erişim izni yok.');
-  return me;
-}
-
 /** Yönetici kontrolü izin listesine bakmaz (ilk kurulumda liste henüz boştur). */
 function requireAdmin(req) {
   const email = req.auth && req.auth.token && req.auth.token.email_verified ? req.auth.token.email : '';
@@ -92,9 +83,13 @@ function requireAdmin(req) {
 
 /* ---------------- bildirimler ---------------- */
 
+const INBOX_KEEP_MS = 7 * 24 * 3600 * 1000;   // okunmayan bildirimler bu kadar sonra silinir
+
+// Her izinli kişi için karar verilir; bildirim uygulamadaki zil listesine (inbox) yazılır,
+// bildirime açık cihazı varsa telefona da gönderilir.
 export const notifyCron = onSchedule({ schedule: 'every 5 minutes', timeZone: L.TZ, retryCount: 0 }, async () => {
-  const devSnap = await db.collection('devices').get();
-  if (devSnap.empty) return;
+  const [allowedSnap, devSnap] = await Promise.all([db.collection('allowed').get(), db.collection('devices').get()]);
+  if (allowedSnap.empty) return;
   const byUser = {};
   devSnap.docs.forEach((d) => {
     const x = d.data();
@@ -102,32 +97,27 @@ export const notifyCron = onSchedule({ schedule: 'every 5 minutes', timeZone: L.
     (byUser[x.email] = byUser[x.email] || []).push(x.token);
   });
 
-  const st = L.computeStatus(await recentRecords());
+  const st = L.computeStatus(await recentFeeds());
   const now = Date.now();
   const dead = [];
-  for (const email of Object.keys(byUser)) {
+  for (const email of allowedSnap.docs.map((d) => d.id)) {
     const ref = db.doc('notify/' + email);
     const settings = (await ref.get()).data() || {};
     const { msgs, sent } = L.decideNotifications(st, settings, now);
     if (!msgs.length) continue;
-    const r = await sendToTokens(byUser[email], msgs);
-    dead.push(...r.dead);
+    const batch = db.batch();
+    msgs.forEach((m) => batch.set(db.collection('inbox').doc(), { email, tag: m.tag, title: m.title, body: m.body, at: now }));
     const upd = {};
     for (const k of Object.keys(sent)) upd['sent.' + k] = sent[k];
-    await ref.set({}, { merge: true });
-    await ref.update(upd);
+    batch.set(ref, {}, { merge: true });
+    batch.update(ref, upd);
+    await batch.commit();
+    if (byUser[email]) dead.push(...(await sendToTokens(byUser[email], msgs)).dead);
   }
   if (dead.length) await removeDevices(dead);
-});
 
-export const pushTest = onCall(async (req) => {
-  const me = await requireAllowed(req);
-  const snap = await db.collection('devices').where('email', '==', me).get();
-  const tokens = snap.docs.map((d) => d.data().token).filter(Boolean);
-  if (!tokens.length) throw new HttpsError('failed-precondition', 'Bu hesapta bildirime açık cihaz yok.');
-  const r = await sendToTokens(tokens, [{ tag: 'test', title: '🔔 Deneme bildirimi', body: 'Bildirimler çalışıyor. ' + L.fmt(Date.now(), 'HH:mm') }]);
-  if (r.dead.length) await removeDevices(r.dead);
-  return { sent: r.sent, failed: r.failed, devices: tokens.length - r.dead.length };
+  const old = await db.collection('inbox').where('at', '<', now - INBOX_KEEP_MS).limit(200).get();
+  if (!old.empty) { const b = db.batch(); old.docs.forEach((d) => b.delete(d.ref)); await b.commit(); }
 });
 
 /* ---------------- Google Sheets / Drive ---------------- */
@@ -216,6 +206,9 @@ async function syncAllowed() {
  */
 export const adminImport = onCall({ timeoutSeconds: 540, memory: '1GiB' }, async (req) => {
   requireAdmin(req);
+  // Geçişten sonra Sheets sadece gece yedeği: içe aktarmak bugünkü değişiklikleri ve fotoğrafları silerdi
+  const mig = await db.doc('meta/migration').get();
+  if (mig.exists && mig.data().cutover) throw new HttpsError('failed-precondition', 'Geçiş tamamlandı; Sheets\'ten içe aktarma kapalı.');
   const c = config();
   const allowedCount = await syncAllowed();
   const { sheets, drive } = await googleClients();

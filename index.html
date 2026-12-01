@@ -47,8 +47,7 @@
       text-align: center;
     }
     .login-logo { font-size: 64px; margin-bottom: 8px; }
-    .login-title { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
-    .login-sub { font-size: 15px; color: var(--muted); margin-bottom: 24px; line-height: 1.4; max-width: 320px; }
+    .login-title { font-size: 24px; font-weight: 800; margin-bottom: 24px; }
     #gsiBtn { min-height: 44px; display: flex; justify-content: center; }
     .login-error { margin-top: 18px; color: var(--danger); font-weight: 600; font-size: 14px; max-width: 320px; }
     /* ---- Üst çubuk, sekme şeridi ---- */
@@ -143,7 +142,6 @@
     .notify-btn { flex: 1; padding: 12px 8px; border-radius: 12px; border: 1.5px solid var(--primary); background: var(--tint); color: var(--tint-fg); font-weight: 700; font-size: 14px; font-family: inherit; cursor: pointer; }
     .notify-btn.ghost { border-color: var(--border); background: var(--card); color: var(--muted); }
     .notify-label { font-weight: 700; font-size: 15px; margin-top: 16px; }
-    .notify-desc { color: var(--muted); font-size: 13px; margin: 2px 0 8px; line-height: 1.4; }
     [data-ngroup].saving { opacity: .6; pointer-events: none; }
     .timeline-svg { display: block; min-width: 712px; }
     .timeline-svg .tl-axis { font-size: 11px; fill: var(--muted); font-family: inherit; }
@@ -160,8 +158,6 @@
     .timeline-svg .tl-sep { stroke: var(--border); }
     .timeline-svg .tl-band { fill: var(--soft); }
     .timeline-svg .tl-gap { stroke: var(--card); }
-    .tl-hint { font-size: 13px; margin: -2px 0 8px; }
-    @media (min-width: 760px) { .tl-hint { display: none; } }
     @media print {
       .tl-week-title { break-after: avoid; }
       .tl-wrap { break-inside: avoid; }
@@ -854,7 +850,6 @@
       background: var(--warn-bg) !important;
     }
     .pad-input { text-align: center; font-size: 18px !important; font-weight: 800; }
-    .pad-hint { text-align: center; font-size: 12px; color: var(--muted); margin: -6px 0 10px; }
     .sr-submit {
       position: absolute;
       width: 1px;
@@ -1102,7 +1097,6 @@
   <div id="loginScreen" class="login-screen hidden">
     <div class="login-logo">👶</div>
     <div class="login-title">Bebek Takip</div>
-    <div class="login-sub">Devam etmek için aile listesinde kayıtlı Google hesabınızla giriş yapın. Bir kez giriş yaptıktan sonra uzun süre tekrar sorulmaz.</div>
     <div id="gsiBtn"></div>
     <div id="loginError" class="login-error"></div>
   </div>
@@ -1147,11 +1141,11 @@
     <!-- BESLENME -->
     <div id="secBeslenme" class="hidden">
       <div class="card">
-        <label class="sec-title">Beslenme Öğeleri (Meme, Mama veya Sağılmış Süt)</label>
+        <label class="sec-title">Beslenme Öğeleri</label>
         <div id="feedItemsContainer"></div>
         <button type="button" class="add-feed-btn" id="btnOpenFeedModal">+ Beslenme Ekle</button>
-        <label class="sec-title" style="margin-top:14px;">Not (isteğe bağlı)</label>
-        <textarea id="beslenmeNot" rows="2" placeholder="Örn: Sağ memede EDS ile 15 ml mama verildi"></textarea>
+        <label class="sec-title" style="margin-top:14px;">Not</label>
+        <textarea id="beslenmeNot" rows="2"></textarea>
       </div>
     </div>
 
@@ -1165,9 +1159,8 @@
           <div data-group="krem" data-toggle><button type="button" class="pill-tog" data-val="1">🧴 Krem</button></div>
           <div data-group="yildiz" data-toggle><button type="button" class="pill-tog star" data-val="1">☆ Yıldızla</button></div>
         </div>
-        <div class="report-muted" id="bezHint" style="margin-top:8px;font-size:13px;">Hiçbiri seçilmezse kuru bez olarak kaydedilir.</div>
 
-        <label class="sec-title" style="margin-top:14px;">Fotoğraf (isteğe bağlı)</label>
+        <label class="sec-title" style="margin-top:14px;">Fotoğraf</label>
         <div class="chip-grid">
           <label for="bezFotoKamera" class="photo-btn">📸 Kamera</label>
           <label for="bezFotoGaleri" class="photo-btn">🖼️ Galeri</label>
@@ -1180,8 +1173,8 @@
           <button type="button" class="remove-photo-btn" id="btnRemovePhoto">Sil</button>
         </div>
 
-        <label class="sec-title" style="margin-top:14px;">Not (isteğe bağlı)</label>
-        <textarea id="bezNot" rows="2" placeholder="Ek detay ekleyin..."></textarea>
+        <label class="sec-title" style="margin-top:14px;">Not</label>
+        <textarea id="bezNot" rows="2"></textarea>
       </div>
     </div>
 
@@ -1190,10 +1183,9 @@
       <div class="card">
         <label class="sec-title">İlaç / Damla</label>
         <div class="chip-grid cols-1" data-group="ilacSecimi" id="ilacChips"></div>
-        <div class="report-muted" style="margin-top:8px;font-size:13px;">İlaç listesi ve saatleri İlaçlar sekmesinden düzenlenir.</div>
-        <input type="text" id="ilacDigerText" class="hidden" style="margin-top:10px;" placeholder="İlaç adı ve dozu, örn: Parol şurup 2.5 ml">
-        <label class="sec-title" style="margin-top:14px;">Not (isteğe bağlı)</label>
-        <textarea id="ilacNot" rows="2" placeholder="Ek detay ekleyin..."></textarea>
+        <input type="text" id="ilacDigerText" class="hidden" style="margin-top:10px;" placeholder="İlaç adı ve dozu">
+        <label class="sec-title" style="margin-top:14px;">Not</label>
+        <textarea id="ilacNot" rows="2"></textarea>
       </div>
     </div>
 
@@ -1206,8 +1198,8 @@
           <button type="button" class="chip" data-val="Orta">Orta</button>
           <button type="button" class="chip danger" data-val="Fışkırır">Fışkırır</button>
         </div>
-        <label class="sec-title" style="margin-top:14px;">Not (isteğe bağlı)</label>
-        <textarea id="kusmaNot" rows="2" placeholder="Örn: Beslenmeden hemen sonra"></textarea>
+        <label class="sec-title" style="margin-top:14px;">Not</label>
+        <textarea id="kusmaNot" rows="2"></textarea>
       </div>
     </div>
 
@@ -1215,9 +1207,9 @@
     <div id="secAtes" class="hidden">
       <div class="card">
         <label class="sec-title">Ateş (°C)</label>
-        <input type="number" id="ates" step="0.1" inputmode="decimal" placeholder="Örn: 36.8">
-        <label class="sec-title" style="margin-top:14px;">Not (isteğe bağlı)</label>
-        <textarea id="atesNot" rows="2" placeholder="Ek detay ekleyin..."></textarea>
+        <input type="number" id="ates" step="0.1" inputmode="decimal" placeholder="36.8">
+        <label class="sec-title" style="margin-top:14px;">Not</label>
+        <textarea id="atesNot" rows="2"></textarea>
       </div>
     </div>
 
@@ -1225,7 +1217,7 @@
     <div id="secDoktor" class="hidden">
       <div class="card">
         <label class="sec-title">Ziyaret Notları</label>
-        <textarea id="doktorNot" rows="5" placeholder="Doktorun söyledikleri, ölçümler (kilo, boy), önerilen ilaçlar..."></textarea>
+        <textarea id="doktorNot" rows="5"></textarea>
       </div>
     </div>
 
@@ -1234,8 +1226,8 @@
       <div class="card">
         <label class="sec-title">Ne Oldu?</label>
         <input type="text" id="digerOlayText" placeholder="Ne olduğunu yazın...">
-        <label class="sec-title" style="margin-top:14px;">Not (isteğe bağlı)</label>
-        <textarea id="digerNot" rows="2" placeholder="Ek detay ekleyin..."></textarea>
+        <label class="sec-title" style="margin-top:14px;">Not</label>
+        <textarea id="digerNot" rows="2"></textarea>
       </div>
     </div>
 
@@ -1267,12 +1259,12 @@
   <!-- DOKTOR RAPORU -->
   <div id="viewReport" class="hidden">
     <div class="card no-print">
-      <label class="sec-title">Başlangıç (bitiş her zaman bugün)</label>
+      <label class="sec-title">Başlangıç</label>
       <div class="date-wrap small">
         <span id="reportStartText">--/--/----</span>
         <input type="date" id="reportStart" class="date-native" aria-label="Başlangıç tarihi">
       </div>
-      <button type="button" class="notify-btn" id="btnFromDoctor" style="width:100%;margin-top:10px;">🩺 Son doktor ziyaretine sabitle</button>
+      <button type="button" class="notify-btn" id="btnFromDoctor" style="width:100%;margin-top:10px;">🩺 Son doktor ziyareti</button>
       <button type="button" class="submit-btn" id="btnLoadReport" style="margin-top:12px;">Rapor Oluştur</button>
     </div>
     <div id="reportBody"></div>
@@ -1281,7 +1273,6 @@
   <!-- İLAÇLAR -->
   <div id="viewMeds" class="hidden">
     <div class="card">
-      <div class="report-muted" style="margin-bottom:6px;">Aile için ortak liste. Saati girilen ilaçlar için ana sayfada "verildi mi" uyarısı çıkar.</div>
       <div id="medSettingsList"></div>
       <button type="button" class="notify-btn" id="btnMedAdd" style="width:100%;margin-top:12px;">+ İlaç ekle</button>
     </div>
@@ -1326,7 +1317,6 @@
 
     <div class="card">
       <div class="notify-label" style="margin-top:0;">🍼 Beslenme hatırlatması</div>
-      <div class="notify-desc">Planlanan beslenme saatinden ne kadar önce haber verilsin? (Gece de gelir.) Bu ayar size aittir ve bildirimleri açtığınız tüm cihazlarınızda geçerlidir.</div>
       <div class="chip-grid cols-3" data-ngroup="feed">
         <button type="button" class="chip" data-nval="0">Kapalı</button>
         <button type="button" class="chip" data-nval="5">5 dk önce</button>
@@ -1348,7 +1338,6 @@
 
     <div class="card hidden" id="adminCard">
       <label class="sec-title">🛠️ Yönetici</label>
-      <div class="report-muted" style="margin-bottom:10px;">Eski sistemdeki (Google Sheets) kayıtları ve Drive'daki bez fotoğraflarını veritabanına kopyalar. Tekrar çalıştırmak güvenlidir: aynı kayıtların üzerine yazar.</div>
       <div class="notify-row">
         <button type="button" class="notify-btn" id="btnAdminImport">Sheets'ten verileri taşı</button>
         <button type="button" class="notify-btn ghost" id="btnAdminBackup">Şimdi Sheets'e yedekle</button>
@@ -1356,7 +1345,6 @@
       <div class="notify-row">
         <button type="button" class="notify-btn" id="btnAdminCutover">Son taşıma ve geçişi tamamla</button>
       </div>
-      <div class="report-muted" style="margin-top:6px;">Geçiş tamamlanınca Sheets artık sadece her gece güncellenen bir yedek olur; eski uygulama kullanılmamalıdır.</div>
       <div class="report-muted" id="adminResult" style="margin-top:10px;"></div>
     </div>
 
@@ -1403,7 +1391,7 @@
       </div>
       <div class="report-muted" id="fKindName" style="margin-top:6px;font-size:13px;"></div>
       <div id="fContent"></div>
-      <label class="sec-title" style="margin-top:14px;">Zaman aralığı (boş: tümü)</label>
+      <label class="sec-title" style="margin-top:14px;">Zaman aralığı</label>
       <div class="report-dates">
         <div class="date-wrap small">
           <span id="fFromText">--/--/----</span>
@@ -1530,7 +1518,7 @@
           </div>
           <div class="edit-field hidden" id="editBoxAtes">
             <label>Ateş (°C)</label>
-            <input type="number" id="editAtes" step="0.1" inputmode="decimal" placeholder="Örn: 36.8">
+            <input type="number" id="editAtes" step="0.1" inputmode="decimal" placeholder="36.8">
           </div>
           <div class="edit-field">
             <label>Not</label>
@@ -1561,7 +1549,6 @@
         <span class="manual-colon">:</span>
         <input type="text" id="manualMinute" class="manual-time-input" readonly inputmode="none" tabindex="-1">
       </div>
-      <div class="pad-hint" id="timePadHint">Yazmak için saate veya dakikaya dokunun</div>
       <div class="numpad hidden" id="timePad"></div>
       <div class="wheel-container" id="wheelBox">
         <div class="wheel-highlight"></div>
@@ -1580,7 +1567,7 @@
   <div id="planModalBackdrop" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-title">Bir sonraki beslenmeyi planladınız mı?</div>
-      <div class="plan-sub">Bu beslenmenin başlangıcı: <b id="planBaseTime">--:--</b>. Sonraki beslenme bu saatten itibaren:</div>
+      <div class="plan-sub">Başlangıç: <b id="planBaseTime">--:--</b></div>
       <div class="plan-row">
         <button type="button" class="plan-step" data-planstep="-15">−15 dk</button>
         <div class="plan-center">
@@ -1603,7 +1590,7 @@
       <div class="modal-title" id="medModalTitle">💊 İlaç ekle</div>
       <div class="edit-field">
         <label>İlaç adı ve dozu</label>
-        <input type="text" id="medNameInput" maxlength="80" placeholder="Örn: D Vitamini (3 damla)">
+        <input type="text" id="medNameInput" maxlength="80" placeholder="İlaç adı">
       </div>
       <div class="edit-field">
         <label>Ne sıklıkla?</label>
@@ -2067,7 +2054,7 @@
         runApi().withSuccessHandler(function(iso) {
           var ok = iso && iso <= isoOf(end);
           if (ok) setReportRange(iso, isoOf(end));
-          $('btnFromDoctor').textContent = ok ? '🩺 Son doktor ziyaretine sabitle (' + trDate(iso) + ')' : '🩺 Doktor ziyareti kaydı yok: son 7 gün';
+          $('btnFromDoctor').textContent = ok ? '🩺 Son doktor ziyareti (' + trDate(iso) + ')' : '🩺 Doktor ziyareti kaydı yok: son 7 gün';
           loadReport();
         }).withFailureHandler(function() { loadReport(); }).lastDoctorVisit();
       }
@@ -2256,7 +2243,6 @@
           if (days.length > 7) {
             h += '<div class="tl-week-title">' + w + '. Hafta: ' + esc(chunk[0].date) + ' – ' + esc(chunk[chunk.length - 1].date) + '</div>';
           }
-          if (i === 0) h += '<div class="report-muted tl-hint no-print">Günün tamamını görmek için çizelgeyi yana kaydırın.</div>';
           h += '<div class="table-scroll tl-wrap">' + timelineSvg(chunk, events) + '</div>';
         }
         return h + timelineLegend(events) + '</div>';
@@ -2368,7 +2354,7 @@
         var h = '';
         if (f.kind === 'Bez') {
           h += '<div class="chip-grid">' + tog('wet', '💧 Çiş var') + tog('dirty', '💩 Kaka var') + tog('dry', 'Kuru') + tog('photo', '📷 Fotoğraflı') + '</div>';
-          h += '<label class="sec-title" style="margin-top:12px;">Kaka rengi (eski kayıtlar)</label><div class="chip-grid cols-3">' +
+          h += '<label class="sec-title" style="margin-top:12px;">Kaka rengi</label><div class="chip-grid cols-3">' +
             KNOWN_COLORS.map(function(c) { return one('color', c, KNOWN_COLOR_SHORT[c] || c); }).join('') + '</div>';
         } else if (f.kind === 'İlaç') {
           h += '<div class="chip-grid cols-1">' + medList.map(function(m) { return one('med', m.name, '💊 ' + m.name); }).join('') + '</div>';
@@ -3059,7 +3045,6 @@
         $('manualMinute').classList.toggle('pad-active', f === 'm');
         $('timePad').classList.remove('hidden');
         $('wheelBox').classList.add('hidden');
-        $('timePadHint').textContent = f === 'h' ? 'Saati yazın (00–23)' : 'Dakikayı yazın (00–59)';
       }
 
       function resetTimePad() {
@@ -3068,7 +3053,6 @@
         $('manualMinute').classList.remove('pad-active');
         $('timePad').classList.add('hidden');
         $('wheelBox').classList.remove('hidden');
-        $('timePadHint').textContent = 'Yazmak için saate veya dakikaya dokunun';
       }
 
       function timePadKey(k) {
@@ -3465,7 +3449,7 @@
         $('inboxList').innerHTML = inbox.length ? inbox.map(function(n) {
           var d = new Date(n.at);
           return '<button type="button" class="card inbox-item" data-inbox="' + esc(n.id) + '"><b>' + esc(n.title) + '</b><span>' + esc(n.body) + '</span>' +
-            '<small>' + esc(clockText(d)) + ' · okundu saymak için dokunun</small></button>';
+            '<small>' + esc(clockText(d)) + '</small></button>';
         }).join('') : '<div class="inbox-empty">🔕 Okunmamış bildirim yok</div>';
       }
       function readInbox(ids) {
@@ -3591,11 +3575,9 @@
         var worst = doses.some(function(d) { return d.state === 'late'; }) ? 'late' : doses.some(function(d) { return d.state === 'due'; }) ? 'due' : '';
         card.className = 'med-card' + (worst ? ' ' + worst : '');
         card.innerHTML = '<div class="tile-label">💊 Bugünkü ilaçlar</div>' + doses.map(function(d) {
-          var mins = Math.round((Date.now() - d.ts) / 60000), when;
+          var when;
           if (d.state === 'given') when = '✓ ' + d.givenTime + "'da verildi";
-          else if (d.state === 'upcoming') when = d.time;
-          else if (d.state === 'due') when = d.time + (mins > 0 ? ' · ' + durText(mins) + ' geçti' : ' · zamanı');
-          else when = d.time + ' · ' + durText(mins) + ' gecikti';
+          else when = d.time;   // yaklaşınca sarı, geçince kırmızı (CSS)
           return '<div class="med-row ' + d.state + '"><span class="med-name">' + esc(d.name) + '</span><span class="med-when">' + esc(when) + '</span>' +
             (d.state === 'due' || d.state === 'late' ? '<button type="button" class="med-give" data-med-give="' + esc(d.name) + '">Verdim</button>' : '') + '</div>';
         }).join('');

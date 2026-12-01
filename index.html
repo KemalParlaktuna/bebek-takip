@@ -1483,6 +1483,10 @@
             <button type="button" class="mini-add-btn" id="btnAddEditFeedItem">+ Yeni Kalem Ekle</button>
           </div>
           <div class="edit-field">
+            <label>Planlanan Sonraki Beslenme (boş = plan yok)</label>
+            <input type="time" id="editPlanSaat" style="height:44px;font-size:16px;">
+          </div>
+          <div class="edit-field">
             <label>Not</label>
             <textarea id="editBeslenmeNot" rows="2"></textarea>
           </div>
@@ -2747,6 +2751,7 @@
         } else if (isBeslenme) {
           state.editFeedItems = JSON.parse(JSON.stringify(r.items || []));
           renderEditFeedItemsList();
+          $('editPlanSaat').value = r.nextFeedTime ? r.nextFeedTime.slice(-5) : '';
           $('editBeslenmeNot').value = r.note || '';
         } else {
           var ev = r.event || 'İlaç/damla verildi';
@@ -2803,6 +2808,18 @@
           p.gaz = r.gas;
           p.kusma = r.vomit;
           p.not = $('editBeslenmeNot').value.trim();
+          // Plan saati değişmediyse gönderilmez: sunucu planı korur (olay saati kaydıysa planı da kaydırır)
+          var planSaat = $('editPlanSaat').value;
+          if (planSaat !== (r.nextFeedTime ? r.nextFeedTime.slice(-5) : '')) {
+            if (!planSaat) p.clearPlan = true;
+            else {
+              var ps = planSaat.split(':'), es = saat.split(':');
+              var mins = (ps[0] * 60 + Number(ps[1])) - (es[0] * 60 + Number(es[1]));
+              if (mins <= 0) mins += 1440;   // gece yarısını geçen plan
+              if (mins < 15 || mins > 720) return fail('Planlanan saat, beslenmeden en az 15 dk, en çok 12 saat sonra olmalı.');
+              p.nextFeedMin = mins;
+            }
+          }
         } else {
           var oSel = $('editNeOlduSelect').value;
           if (oSel === 'Diğer') {

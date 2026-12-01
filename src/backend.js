@@ -93,8 +93,8 @@ function startStatusWatch() {
 
 function stopWatchers() {
   if (unsubStatus) { unsubStatus(); unsubStatus = null; }
-  if (unsubLock) { unsubLock(); unsubLock = null; }
   if (unsubMeds) { unsubMeds(); unsubMeds = null; }
+  if (unsubInbox) { unsubInbox(); unsubInbox = null; }
   lastRecs = null;
 }
 
@@ -123,28 +123,51 @@ const api = {
 
   getLastStatus() { return currentStatus(); },
 
+  /**
+   * opts: { page, pageSize, type, sinceTs, untilTs, sort, filter }
+   * filter (L.matchRecord biçimi) içerikle süzer; o durumda tür ve tarih aralığındaki kayıtların hepsi okunup burada sayfalanır.
+   */
   async getRecordsPage(opts) {
     opts = opts || {};
     const pageSize = Math.min(100, Math.max(1, Number(opts.pageSize) || 10));
     let page = Math.max(1, Number(opts.page) || 1);
-    const type = String(opts.type || 'ALL');
-    const sinceTs = Number(opts.sinceTs) || 0;
+    const f = opts.filter || {};
+    const kind = String(f.kind || opts.type || 'ALL');
+    const type = kind === 'ALL' || kind === 'Bez' || kind === 'Beslenme' ? kind : 'Diğer';
+    const local = kind !== type || Object.keys(f).some((k) => k !== 'kind' && f[k]);
+    const sinceTs = Number(opts.sinceTs) || 0, untilTs = Number(opts.untilTs) || 0;
     const dir = opts.sort === 'ASC' ? 'asc' : 'desc';
     const cons = [];
     if (type !== 'ALL') cons.push(where('type', '==', type));
     if (sinceTs) cons.push(where('eventAt', '>=', sinceTs));
+    if (untilTs) cons.push(where('eventAt', '<', untilTs));
     const base = query(collection(db, 'records'), ...cons, orderBy('eventAt', dir));
-    let total;
-    try { total = (await getCountFromServer(base)).data().count; } catch (e) { total = null; }   // internetsiz: sayım yok
-    if (total !== null) {
-      const totalPages = Math.max(1, Math.ceil(total / pageSize));
-      if (page > totalPages) page = totalPages;
+    let all, total = null;
+    if (local) {
+      all = (await getDocs(base)).docs.map((d) => d.data()).filter((r) => L.matchRecord(r, { ...f, kind }));
+      total = all.length;
+    } else {
+      try { total = (await getCountFromServer(base)).data().count; } catch (e) { total = null; }   // internetsiz: sayım yok
     }
-    const snap = await getDocs(query(base, limit(page * pageSize)));
-    const all = snap.docs.map((d) => d.data());
-    if (total === null) total = all.length;
+    if (total !== null) page = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
+    if (!local) {
+      all = (await getDocs(query(base, limit(page * pageSize)))).docs.map((d) => d.data());
+      if (total === null) total = all.length;
+    }
     const records = all.slice((page - 1) * pageSize, page * pageSize).map(L.toClient);
     return { records, total, page, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+  },
+
+  /** Son doktor ziyaretinin günü ('yyyy-MM-dd') ya da '' */
+  async lastDoctorVisit() {
+    const snap = await getDocs(query(collection(db, 'records'), where('type', '==', 'Diğer'), orderBy('eventAt', 'desc'), limit(300)));
+    const r = snap.docs.map((d) => d.data()).find((x) => x.event === L.EVENTS.Doktor);
+    return r ? L.fmt(r.eventAt, 'yyyy-MM-dd') : '';
+  },
+
+  async setStar(id, on) {
+    await setDoc(doc(db, 'records', String(id || '')), { starred: !!on }, { merge: true });
+    return { success: true };
   },
 
   async saveRecord(data) {
@@ -202,7 +225,7 @@ const api = {
     const d = s.exists() ? s.data() : {};
     const devs = await getDocs(query(collection(db, 'devices'), where('email', '==', me)));
     return {
-      settings: { feed: d.feed ?? L.NOTIFY_DEFAULTS.feed, diaper: d.diaper ?? L.NOTIFY_DEFAULTS.diaper, night: !!d.night },
+      settings: { feed: d.feed ?? L.NOTIFY_DEFAULTS.feed },
       devices: devs.docs.map((x) => ({ device: x.data().device, at: x.data().at })),
       serverReady: true
     };
@@ -212,8 +235,6 @@ const api = {
     s = s || {};
     const upd = {};
     if ('feed' in s) { const f = Number(s.feed); if (L.NOTIFY_FEED_OPTIONS.indexOf(f) < 0) throw err('Geçersiz beslenme ayarı.'); upd.feed = f; }
-    if ('diaper' in s) { const d = Number(s.diaper); if (L.NOTIFY_DIAPER_OPTIONS.indexOf(d) < 0) throw err('Geçersiz bez ayarı.'); upd.diaper = d; }
-    if ('night' in s) upd.night = !!s.night;
     await setDoc(doc(db, 'notify', me), upd, { merge: true });
     return { success: true };
   },
@@ -228,11 +249,6 @@ const api = {
   async pushUnregister(token) {
     try { await deleteDoc(doc(db, 'devices', await tokenId(String(token || '')))); } catch (e) { /* başka hesaba geçmiş olabilir */ }
     return { success: true };
-  },
-
-  async pushTest() {
-    const r = await httpsCallable(fns, 'pushTest')();
-    return r.data;
   }
 };
 
@@ -248,52 +264,25 @@ export function call(action, args) {
   return wrap(Promise.resolve().then(() => api[action].apply(null, args || [])));
 }
 
-/* ---------------- "şu an beslenme giriliyor" işareti ---------------- */
+/* ---------------- zil: bildirim listesi ---------------- */
 
-export const LOCK_STALE_MS = 3 * 60 * 1000;   // bu süre işaret yenilenmezse geçersiz sayılır
-let unsubLock = null, lockHeartbeat = null, lockSeen = null;
-
-/** Kilit değiştiğinde cb({ email, name, since, at } | null) çağrılır; süresi geçmiş kilit null sayılır. */
-export function watchLock(name, cb) {
-  if (unsubLock) unsubLock();
-  unsubLock = onSnapshot(doc(db, 'locks', name), (s) => {
-    const d = s.exists() ? s.data() : null;
-    lockSeen = d;
-    // Başkası işareti devraldıysa bizimki dakikalık yenilemeyle geri almasın
-    if (lockHeartbeat && d && d.email && d.email !== me) { clearInterval(lockHeartbeat); lockHeartbeat = null; }
-    cb(d && d.email && Date.now() - Number(d.at || 0) < LOCK_STALE_MS ? d : null);
-  }, () => {});
+let unsubInbox = null;
+/** Okunmamış bildirimler, yeniden eskiye: cb([{ id, title, body, at }]) */
+export function watchInbox(cb) {
+  if (unsubInbox) unsubInbox();
+  unsubInbox = onSnapshot(query(collection(db, 'inbox'), where('email', '==', me)), (snap) => {
+    cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.at - a.at));
+  }, (e) => console.warn('Bildirim listesi hatası', e));
 }
 
-export function myEmail() { return me; }
-
-export async function acquireLock(name, who) {
-  const data = { email: me, name: who || myName, since: Date.now(), at: Date.now() };
-  const ref = doc(db, 'locks', name);
-  try {
-    const cur = await getDoc(ref);
-    if (cur.exists() && cur.data().email === me && Date.now() - Number(cur.data().at || 0) < LOCK_STALE_MS) data.since = cur.data().since || data.since;
-  } catch (e) { /* internetsiz */ }
-  setDoc(ref, data).catch(() => {});
-  clearInterval(lockHeartbeat);
-  lockHeartbeat = setInterval(() => {
-    if (document.visibilityState !== 'visible') return;
-    if (lockSeen && lockSeen.email && lockSeen.email !== me) { clearInterval(lockHeartbeat); lockHeartbeat = null; return; }
-    setDoc(ref, { ...data, at: Date.now() }).catch(() => {});
-  }, 60 * 1000);
+/** Okundu = silinir */
+export async function readInbox(ids) {
+  for (let i = 0; i < ids.length; i += 400) {
+    const batch = writeBatch(db);
+    ids.slice(i, i + 400).forEach((id) => batch.delete(doc(db, 'inbox', id)));
+    await batch.commit();
+  }
 }
-
-export async function releaseLock(name) {
-  clearInterval(lockHeartbeat);
-  lockHeartbeat = null;
-  const ref = doc(db, 'locks', name);
-  try {
-    const cur = await getDoc(ref);
-    if (cur.exists() && cur.data().email === me) await deleteDoc(ref);
-  } catch (e) { /* internetsiz: süresi dolunca kendiliğinden düşer */ }
-}
-
-export function holdingLock() { return !!lockHeartbeat; }
 
 /* ---------------- ilaç listesi (aile ortak) ---------------- */
 

@@ -9,6 +9,35 @@ const TZ_OFFSET_MS = 3 * 3600 * 1000;   // Türkiye 2016'dan beri sabit UTC+3 (y
 export const MIN_BREAST_MIN = 15;
 export const DIAPER_STATES = ['Kuru', 'Sadece çiş', 'Sadece kaka', 'Çiş + kaka'];
 export const ALARM_COLORS = ['Beyaz/gri/soluk', 'Kırmızı/kanlı'];
+// "Diğer" türündeki kayıtların olay adları; arayüzde her biri ayrı olay tipi
+export const EVENTS = { 'İlaç': 'İlaç/damla verildi', 'Ateş': 'Ateş ölçüldü', 'Kusma': 'Kusma', 'Doktor': 'Doktor ziyareti' };
+export const VOMIT_AMOUNTS = ['Az', 'Orta', 'Fışkırır'];
+
+/** Kaydın arayüzdeki olay tipi: Beslenme, Bez, İlaç, Ateş, Kusma, Doktor veya Diğer. */
+export function kindOf(r) {
+  if (r.type !== 'Diğer') return r.type;
+  for (const k of Object.keys(EVENTS)) if (r.event === EVENTS[k]) return k;
+  return 'Diğer';
+}
+
+/**
+ * Geçmiş süzgeci. f: { kind, wet, dirty, dry, starred, photo, color, med, fever, vomit } (boş alan = süzme).
+ * wet/dirty/dry/starred/photo/fever: true ise o özellik aranır.
+ */
+export function matchRecord(r, f) {
+  f = f || {};
+  if (f.kind && f.kind !== 'ALL' && kindOf(r) !== f.kind) return false;
+  if (f.wet && !Number(r.wet)) return false;
+  if (f.dirty && !Number(r.dirty)) return false;
+  if (f.dry && (r.type !== 'Bez' || Number(r.wet) || Number(r.dirty))) return false;
+  if (f.starred && !r.starred) return false;
+  if (f.photo && !(r.hasPhoto || r.photoUrl)) return false;
+  if (f.color && String(r.poopColor || '').indexOf(f.color) !== 0) return false;
+  if (f.med && r.med !== f.med) return false;
+  if (f.fever && !(Number(r.temp) >= 38)) return false;
+  if (f.vomit && r.vomit !== f.vomit) return false;
+  return true;
+}
 
 /* ---------------- tarih yardımcıları (İstanbul saati) ---------------- */
 
@@ -211,7 +240,7 @@ export function summarizeItems(items) {
 // Türe göre değişen alanlar: kayıt türü değişince hepsi boşaltılır
 const TYPE_FIELDS = ['diaperStatus', 'wet', 'dirty', 'rash', 'cream', 'poopAmount', 'poopColor', 'poopCons', 'photoUrl', 'hasPhoto',
   'feedType', 'firstBreast', 'lastBreast', 'leftMin', 'rightMin', 'totalMin', 'rounds', 'mamaMl', 'sutMl', 'totalMl',
-  'gas', 'vomit', 'event', 'med', 'temp', 'note', 'items', 'nextFeedAt'];
+  'gas', 'vomit', 'event', 'med', 'temp', 'note', 'items', 'nextFeedAt', 'starred'];
 
 /** Formdan gelen veriden tam bir kayıt belgesi üretir (eski Code.gs buildRow_ ile aynı kurallar). */
 export function buildRecord(data, existing, email, nowMs = Date.now()) {
@@ -244,6 +273,8 @@ export function buildRecord(data, existing, email, nowMs = Date.now()) {
   rec.eventAt = eventAt;
   rec.type = type;
   rec.note = String(data.not || '').trim();
+  // Düzenleme formu yıldız göndermez: araya giren setStar kaybolmasın
+  rec.starred = data.yildiz === undefined && existing ? !!existing.starred : !!data.yildiz;
 
   if (type === 'Bez') {
     const ds = data.bezDurumu;
@@ -252,7 +283,7 @@ export function buildRecord(data, existing, email, nowMs = Date.now()) {
     rec.diaperStatus = ds;
     rec.wet = (ds === 'Sadece çiş' || ds === 'Çiş + kaka') ? 1 : 0;
     rec.dirty = hasPoop ? 1 : 0;
-    rec.rash = data.pisik || 'Yok';
+    rec.rash = String(data.pisik || '');
     rec.cream = (data.pisikKremi === 'Evet') ? 'Evet' : 'Hayır';
     if (hasPoop) {
       rec.poopAmount = String(data.kakaMiktari || '');
@@ -291,6 +322,7 @@ export function buildRecord(data, existing, email, nowMs = Date.now()) {
     rec.event = ev;
     rec.med = String(data.ilac || '').trim();
     rec.temp = num(data.ates, 34, 43, 'Ateş (°C)');
+    if (ev === EVENTS.Kusma) rec.vomit = VOMIT_AMOUNTS.indexOf(data.kusma) >= 0 ? data.kusma : '';
   }
   return rec;
 }
@@ -310,6 +342,8 @@ export function toClient(r) {
     isoTime: fmt(ev, 'HH:mm'),
     user: str('user'),
     type: str('type'),
+    kind: kindOf(r),
+    starred: !!r.starred,
     diaperStatus: str('diaperStatus'),
     rash: str('rash'),
     cream: str('cream'),
@@ -339,17 +373,15 @@ export function computeStatus(recs, nowMs = Date.now()) {
   const res = {
     lastFeedTime: '', feedAgo: '', lastBreast: '', nextBreast: '',
     tailSide: '', tailMinutes: 0, nextRemaining: 0, minBreastMin: MIN_BREAST_MIN,
-    nextFeedTs: 0, nextFeedTime: '', lastFeedTs: 0,
-    lastDiaperTime: '', diaperAgo: '', lastDiaperTs: 0, lastDiaperBy: '',
-    hasAnyDiaper: false, hasAnyCreamRecord: false, diapersSinceCream: 0, medEvents: [], diaperTimes: []
+    nextFeedTs: 0, nextFeedTime: '', lastFeedTs: 0, medEvents: [], diaperTimes: []
   };
   const rows = recs.filter((r) => r && r.eventAt).slice().sort((a, b) => b.eventAt - a.eventAt);
   // İlaç planı için son 36 saatte verilen ilaçlar (dozlar istemcide medDoses ile hesaplanır)
   res.medEvents = rows.filter((r) => r.type === 'Diğer' && r.med && r.eventAt > nowMs - 1.5 * DAY_MS)
     .map((r) => ({ med: String(r.med), at: r.eventAt }));
   res.diaperTimes = rows.filter((r) => r.type === 'Bez' && r.eventAt > nowMs - 1.5 * DAY_MS).map((r) => r.eventAt);
-  let feedDone = false, breastDone = false, diaperDone = false, creamDone = false;
-  for (let i = 0; i < rows.length; i++) {
+  let feedDone = false, breastDone = false;
+  for (let i = 0; i < rows.length && !(feedDone && breastDone); i++) {
     const r = rows[i];
     if (r.type === 'Beslenme') {
       if (!feedDone) {
@@ -363,21 +395,7 @@ export function computeStatus(recs, nowMs = Date.now()) {
         feedDone = true;
       }
       if (!breastDone && r.lastBreast) breastDone = accumulateTail(rows, i, res);
-    } else if (r.type === 'Bez') {
-      res.hasAnyDiaper = true;
-      if (!diaperDone) {
-        res.lastDiaperTime = fmt(r.eventAt, 'HH:mm');
-        res.lastDiaperTs = r.eventAt;
-        res.lastDiaperBy = String(r.user || '');
-        res.diaperAgo = agoText(r.eventAt, nowMs);
-        diaperDone = true;
-      }
-      if (!creamDone) {
-        if (r.cream === 'Evet') { res.hasAnyCreamRecord = true; creamDone = true; }
-        else res.diapersSinceCream++;
-      }
     }
-    if (feedDone && breastDone && diaperDone && creamDone) break;
   }
   return res;
 }
@@ -469,16 +487,19 @@ export function buildReport(recs, startIso, endIso) {
           im = Number(it.startTime.slice(0, 2)) * 60 + Number(it.startTime.slice(3, 5));
           if (im < evMin - 120) im += 1440;   // gece yarısını geçen öğün
         }
-        if (it.kind === 'meme') timeline.push({ day: key, m: im, t: 'meme', dur: n(it.sure), label: it.meme + ' meme ' + n(it.sure) + ' dk' });
-        else timeline.push({ day: key, m: im, t: 'bottle', label: (it.kind === 'mama' ? 'Mama ' : 'Sağılmış süt ') + n(it.ml) + ' ml' });
+        let dk = key;   // gece yarısından sonraki kalem ertesi günün satırına
+        if (im >= 1440) { const nk = fmt(r.eventAt + DAY_MS, 'yyyy-MM-dd'); if (days[nk]) { dk = nk; im -= 1440; } }
+        if (it.kind === 'meme') timeline.push({ day: dk, m: im, t: 'meme', dur: n(it.sure), label: it.meme + ' meme ' + n(it.sure) + ' dk' });
+        else timeline.push({ day: dk, m: im, t: 'bottle', label: (it.kind === 'mama' ? 'Mama ' : 'Sağılmış süt ') + n(it.ml) + ' ml' });
       }
       if (feedTimes.length) day.gaps.push((r.eventAt - feedTimes[feedTimes.length - 1]) / 60000);
       feedTimes.push(r.eventAt);
       if (r.vomit && String(r.vomit).indexOf('Fışkır') === 0) alarms.push({ time: when, text: 'Fışkırır tarzda kusma', note });
     } else {
       const hasTemp = !(r.temp === '' || r.temp === null || r.temp === undefined);
-      events.push({ time: when, event: String(r.event || ''), med: String(r.med || ''), temp: hasTemp ? n(r.temp) : '', note });
+      events.push({ time: when, event: String(r.event || ''), med: String(r.med || ''), temp: hasTemp ? n(r.temp) : '', vomit: String(r.vomit || ''), note });
       if (hasTemp && n(r.temp) >= 38) alarms.push({ time: when, text: 'Ateş ' + n(r.temp) + ' °C', note });
+      if (r.vomit === 'Fışkırır') alarms.push({ time: when, text: 'Fışkırır tarzda kusma', note });
     }
   }
 
@@ -520,27 +541,17 @@ export function buildReport(recs, startIso, endIso) {
 
 /* ---------------- bildirim kararları ---------------- */
 
-export const NOTIFY_DEFAULTS = { feed: 15, diaper: 180, night: false };
+export const NOTIFY_DEFAULTS = { feed: 0 };   // hatırlatma varsayılan kapalı; kişi Ayarlar'dan açar
 export const NOTIFY_FEED_OPTIONS = [0, 5, 10, 15, 20, 30];
-export const NOTIFY_DIAPER_OPTIONS = [0, 120, 150, 180, 240, 300];
-export const NIGHT_START = 23, NIGHT_END = 7;
-
-function hoursText(min) {
-  const h = min / 60;
-  return (h % 1 ? String(h).replace('.', ',') : String(h)) + ' saattir';
-}
-
 /**
  * Bir kişinin ayarlarına ve durum kartına göre gönderilecek bildirimleri belirler.
- * settings: { feed, diaper, night, sent: { feed, diaper } }
- * Dönüş: { msgs: [{tag,title,body}], sent: {feed?, diaper?} (güncellenecek işaretler) }
+ * settings: { feed, sent: { feed } } (bez bildirimi Aralık 2026'da kaldırıldı)
+ * Dönüş: { msgs: [{tag,title,body}], sent: {feed?} (güncellenecek işaretler) }
  */
 export function decideNotifications(st, settings, nowMs = Date.now()) {
   const n = { ...NOTIFY_DEFAULTS, ...(settings || {}) };
   const sent = n.sent || {};
   const msgs = [], upd = {};
-  const hour = Number(fmt(nowMs, 'H'));
-  const quiet = (hour >= NIGHT_START || hour < NIGHT_END) && !n.night;
 
   if (n.feed > 0 && st.nextFeedTs && sent.feed !== st.nextFeedTs &&
       nowMs >= st.nextFeedTs - n.feed * 60000 && nowMs < st.nextFeedTs + 30 * 60000) {
@@ -551,12 +562,6 @@ export function decideNotifications(st, settings, nowMs = Date.now()) {
     upd.feed = st.nextFeedTs;
   }
 
-  if (n.diaper > 0 && st.lastDiaperTs && !quiet && sent.diaper !== st.lastDiaperTs &&
-      nowMs - st.lastDiaperTs >= n.diaper * 60000) {
-    msgs.push({ tag: 'diaper', title: '🧷 ' + hoursText(Math.floor((nowMs - st.lastDiaperTs) / 1800000) * 30) + ' bez değişmedi',
-                body: 'Son bez değişimi: ' + st.lastDiaperTime + (st.lastDiaperBy ? ' (' + st.lastDiaperBy + ')' : '') + '.' });
-    upd.diaper = st.lastDiaperTs;
-  }
   return { msgs, sent: upd };
 }
 
@@ -570,7 +575,7 @@ export const SHEET_COLS = [
   ['leftMin', 'Sol (dk)'], ['rightMin', 'Sağ (dk)'], ['totalMin', 'Toplam Emzirme (dk)'], ['rounds', 'Meme Tur Sayısı'],
   ['mamaMl', 'Mama (ml)'], ['sutMl', 'Sağılmış Süt (ml)'], ['totalMl', 'Toplam Biberon (ml)'], ['gas', 'Gaz'], ['vomit', 'Gelme'],
   ['event', 'Ne Oldu'], ['med', 'İlaç / Doz'], ['temp', 'Ateş (°C)'], ['note', 'Not'], ['itemsJson', 'Beslenme Kalemleri (JSON)'],
-  ['nextFeedAt', 'Planlanan Sonraki Beslenme']
+  ['nextFeedAt', 'Planlanan Sonraki Beslenme'], ['starred', 'Yıldızlı']
 ];
 const DATE_KEYS = { createdAt: 1, updatedAt: 1, eventAt: 1, nextFeedAt: 1 };
 
@@ -581,6 +586,8 @@ export function recordToSheetRow(r) {
     if (k === 'photoUrl') return r.hasPhoto ? 'Uygulamada' : (r.photoUrl || '');
     const v = r[k];
     if (DATE_KEYS[k]) return Number(v) ? fmt(Number(v), 'yyyy-MM-dd') + ' ' + fmt(Number(v), 'HH:mm') : '';
+    // Sheets =, +, -, @ ile başlayan metni formül sanar ("- ateş yok" -> #ERROR!); ' ile metin kalır
+    if (typeof v === 'string' && /^[=+\-@]/.test(v)) return "'" + v;
     return v === undefined || v === null ? '' : v;
   });
 }

@@ -87,7 +87,7 @@ test('Hatalı girişler reddedilir', () => {
   assert.throws(() => L.buildRecord({ id: 'x', kayitTuru: 'Diğer', dolduran: 'K', olayZamani: '2026-11-16T10:00', neOldu: 'Ateş ölçüldü', ates: '45' }, null, '', now), /Ateş/);
 });
 
-test('Durum kartı: 15 dk meme kuralı ve krem sayacı', () => {
+test('Durum kartı: 15 dk meme kuralı', () => {
   const recs = [
     feed('f1', '2026-11-16T12:00', [{ kind: 'meme', meme: 'Sol', sure: 15 }, { kind: 'meme', meme: 'Sağ', sure: 6 }]),
     feed('f2', '2026-11-16T15:00', [{ kind: 'meme', meme: 'Sağ', sure: 5 }], { nextFeedMin: 150 }),
@@ -102,8 +102,6 @@ test('Durum kartı: 15 dk meme kuralı ve krem sayacı', () => {
   assert.equal(st.nextBreast, 'Sağ');
   assert.equal(st.nextRemaining, 4);
   assert.equal(st.nextFeedTime, '17:30');
-  assert.equal(st.lastDiaperTime, '16:00');
-  assert.equal(st.diapersSinceCream, 2);
   assert.equal(st.feedAgo, '3 sa önce');
 });
 
@@ -122,23 +120,45 @@ test('Doktor raporu gün sayıları ve alarmlar', () => {
   assert.equal(rep.alarms.length, 1);
   assert.equal(rep.timeline.length, 4);
   assert.equal(rep.timeline.find((t) => t.t === 'dirty' || t.t === 'both').col, 'Kırmızı/kanlı');
+  // Gece yarısını geçen kalem ertesi günün satırında çizilir
+  const night = L.buildReport([feed('f3', '2026-11-15T23:50', [{ kind: 'meme', meme: 'Sol', sure: 15, startTime: '23:50' }, { kind: 'meme', meme: 'Sağ', sure: 10, startTime: '00:10' }])], '2026-11-15', '2026-11-16');
+  assert.deepEqual(night.timeline.map((t) => t.day + ' ' + t.m), ['2026-11-15 1430', '2026-11-16 10']);
 });
 
 test('Bildirim kararları', () => {
-  const st = { nextFeedTs: at('2026-11-16 18:10'), nextFeedTime: '18:10', nextBreast: 'Sol', nextRemaining: 0,
-               lastDiaperTs: at('2026-11-16 14:30'), lastDiaperTime: '14:30', lastDiaperBy: 'Ekin' };
-  const d = L.decideNotifications(st, { feed: 15, diaper: 180 }, now);
-  assert.deepEqual(d.msgs.map((m) => m.tag), ['feed', 'diaper']);
-  assert.match(d.msgs[1].title, /3,5 saattir/);
-  const again = L.decideNotifications(st, { feed: 15, diaper: 180, sent: d.sent }, now);
+  const st = { nextFeedTs: at('2026-11-16 18:10'), nextFeedTime: '18:10', nextBreast: 'Sol', nextRemaining: 0 };
+  const d = L.decideNotifications(st, { feed: 15 }, now);
+  assert.deepEqual(d.msgs.map((m) => m.tag), ['feed']);
+  const again = L.decideNotifications(st, { feed: 15, sent: d.sent }, now);
   assert.equal(again.msgs.length, 0, 'aynı bildirim iki kez gitmez');
-  const night = L.decideNotifications(st, { feed: 15, diaper: 180 }, at('2026-11-17 02:00'));
-  assert.ok(!night.msgs.some((m) => m.tag === 'diaper'), 'gece bez bildirimi yok');
+  assert.equal(L.decideNotifications(st, {}, now).msgs.length, 0, 'ayar yoksa bildirim kapalı');
+});
+
+test('Olay tipleri, yıldız ve geçmiş süzgeci', () => {
+  const k = L.buildRecord({ id: 'k1', kayitTuru: 'Diğer', dolduran: 'A', olayZamani: '2026-11-16T10:00', neOldu: 'Kusma', kusma: 'Fışkırır' }, null, 'a@x.com', now);
+  assert.equal(k.vomit, 'Fışkırır');
+  assert.equal(L.kindOf(k), 'Kusma');
+  const b = L.buildRecord({ id: 'b1', kayitTuru: 'Bez', dolduran: 'A', olayZamani: '2026-11-16T10:00', bezDurumu: 'Sadece kaka', yildiz: true }, null, 'a@x.com', now);
+  assert.equal(b.starred, true);
+  // Düzenleme yıldız göndermezse eski yıldız korunur
+  const be = L.buildRecord({ id: 'b1', kayitTuru: 'Bez', dolduran: 'A', olayZamani: '2026-11-16T10:30', bezDurumu: 'Kuru' }, b, 'a@x.com', now);
+  assert.equal(be.starred, true);
+  assert.equal(b.rash, '');
+  assert.ok(L.matchRecord(b, { kind: 'Bez', dirty: true, starred: true }));
+  assert.ok(!L.matchRecord(b, { kind: 'Bez', wet: true }));
+  assert.ok(!L.matchRecord(b, { dry: true }));
+  assert.ok(L.matchRecord(k, { kind: 'Kusma', vomit: 'Fışkırır' }));
+  const rep = L.buildReport([k], '2026-11-16', '2026-11-16');
+  assert.equal(rep.alarms[0].text, 'Fışkırır tarzda kusma');
+  assert.equal(L.toClient(L.buildRecord({ id: 'd1', kayitTuru: 'Diğer', dolduran: 'A', olayZamani: '2026-11-16T10:00', neOldu: 'Doktor ziyareti' }, null, '', now)).kind, 'Doktor');
 });
 
 test('Sheets satırına ve geri dönüşüm', () => {
   const r = feed('f9', '2026-11-16T10:00', [{ kind: 'meme', meme: 'Sol', sure: 12 }], { nextFeedMin: 120 });
   const row = L.recordToSheetRow(r);
+  const noteCol = L.SHEET_COLS.findIndex(([k]) => k === 'note');
+  assert.equal(L.recordToSheetRow({ ...r, note: '- ateş yok' })[noteCol], "'- ateş yok", 'formül sanılmasın');
+  assert.equal(L.recordToSheetRow({ ...r, note: 'ateş yok' })[noteCol], 'ateş yok');
   assert.equal(row[L.SHEET_COLS.findIndex(([k]) => k === 'eventAt')], '2026-11-16 10:00');
   // Sheets seri sayıya çevrilmiş haliyle geri oku
   const serial = (ms) => (ms + 3 * 3600e3) / 86400e3 + 25569;

@@ -1483,8 +1483,15 @@
             <button type="button" class="mini-add-btn" id="btnAddEditFeedItem">+ Yeni Kalem Ekle</button>
           </div>
           <div class="edit-field">
-            <label>Planlanan Sonraki Beslenme (boş = plan yok)</label>
-            <input type="time" id="editPlanSaat" style="height:44px;font-size:16px;">
+            <label>Sonraki Beslenme Planı (başlangıçtan sonra)</label>
+            <div class="plan-row">
+              <button type="button" class="plan-step" data-editplanstep="-15">−15 dk</button>
+              <div class="plan-center">
+                <div class="plan-interval" id="editPlanText">Plan yok</div>
+                <div class="plan-at" id="editPlanAt"></div>
+              </div>
+              <button type="button" class="plan-step" data-editplanstep="15">+15 dk</button>
+            </div>
           </div>
           <div class="edit-field">
             <label>Not</label>
@@ -2751,7 +2758,8 @@
         } else if (isBeslenme) {
           state.editFeedItems = JSON.parse(JSON.stringify(r.items || []));
           renderEditFeedItemsList();
-          $('editPlanSaat').value = r.nextFeedTime ? r.nextFeedTime.slice(-5) : '';
+          state.editPlanOrig = state.editPlanMin = r.nextFeedTs ? Math.round((r.nextFeedTs - r.ts) / 60000) : 0;
+          renderEditPlan();
           $('editBeslenmeNot').value = r.note || '';
         } else {
           var ev = r.event || 'İlaç/damla verildi';
@@ -2770,6 +2778,22 @@
           toggleEditDigerFields();
           $('editDigerNot').value = r.note || '';
         }
+      }
+
+      // Düzenlemede plan süresi: 0 = plan yok; saat = başlangıç + süre
+      function renderEditPlan() {
+        var m = state.editPlanMin, t = ($('editSaat').value || '').split(':');
+        $('editPlanText').textContent = m ? durText(m) : 'Plan yok';
+        var at = m && t.length === 2 ? Number(t[0]) * 60 + Number(t[1]) + m : -1;
+        $('editPlanAt').textContent = at >= 0 ? '→ saat ' + pad2(Math.floor(at / 60) % 24) + ':' + pad2(at % 60) : '';
+      }
+
+      function stepEditPlan(d) {
+        var m = state.editPlanMin;
+        if (!m) m = d > 0 ? DEFAULT_PLAN_MIN : 0;
+        else m = m + d < 15 ? 0 : Math.min(12 * 60, m + d);
+        state.editPlanMin = m;
+        renderEditPlan();
       }
 
       function saveEditedRecord() {
@@ -2808,17 +2832,9 @@
           p.gaz = r.gas;
           p.kusma = r.vomit;
           p.not = $('editBeslenmeNot').value.trim();
-          // Plan saati değişmediyse gönderilmez: sunucu planı korur (olay saati kaydıysa planı da kaydırır)
-          var planSaat = $('editPlanSaat').value;
-          if (planSaat !== (r.nextFeedTime ? r.nextFeedTime.slice(-5) : '')) {
-            if (!planSaat) p.clearPlan = true;
-            else {
-              var ps = planSaat.split(':'), es = saat.split(':');
-              var mins = (ps[0] * 60 + Number(ps[1])) - (es[0] * 60 + Number(es[1]));
-              if (mins <= 0) mins += 1440;   // gece yarısını geçen plan
-              if (mins < 15 || mins > 720) return fail('Planlanan saat, beslenmeden en az 15 dk, en çok 12 saat sonra olmalı.');
-              p.nextFeedMin = mins;
-            }
+          // Süre değişmediyse gönderilmez: sunucu planı korur (başlangıç saati kaydıysa plan da kayar)
+          if (state.editPlanMin !== state.editPlanOrig) {
+            if (state.editPlanMin) p.nextFeedMin = state.editPlanMin; else p.clearPlan = true;
           }
         } else {
           var oSel = $('editNeOlduSelect').value;
@@ -3873,6 +3889,7 @@
           if (target.id === 'btnMedDelete') { deleteMed(); return; }
           if (target.hasAttribute('data-med-give')) { openMedRecord(target.getAttribute('data-med-give')); return; }
           if (target.hasAttribute('data-draft-del')) { deleteDraft(target.getAttribute('data-draft-del')); return; }
+          if (target.hasAttribute('data-editplanstep')) { stepEditPlan(Number(target.getAttribute('data-editplanstep'))); return; }
           if (target.hasAttribute('data-planstep')) {
             plan.minutes = Math.min(12 * 60, Math.max(15, plan.minutes + Number(target.getAttribute('data-planstep'))));
             renderPlan();
@@ -3988,6 +4005,7 @@
       document.addEventListener('change', function(e) {
         if (e.target.id === 'olayTarih') { state.timeTouched = true; syncDateText('olayTarih'); }
         if (e.target.id === 'editTarih') syncDateText('editTarih');
+        if (e.target.id === 'editSaat') renderEditPlan();
         if (e.target.id === 'reportStart') {
           syncDateText(e.target.id);
         }

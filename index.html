@@ -1267,6 +1267,7 @@
         <span id="reportStartText">--/--/----</span>
         <input type="date" id="reportStart" class="date-native" aria-label="Başlangıç tarihi">
       </div>
+      <div id="reportNote" class="breast-hint"></div>
       <button type="button" class="notify-btn" id="btnFromDoctor" style="width:100%;margin-top:10px;">🩺 Son doktor ziyareti</button>
       <button type="button" class="submit-btn" id="btnLoadReport" style="margin-top:12px;">Rapor Oluştur</button>
     </div>
@@ -1631,6 +1632,9 @@
         <label id="medTimesLabel">Verme saatleri</label>
         <div class="med-times" id="medTimes"></div>
       </div>
+      <div class="edit-field hidden" id="medCreamBox">
+        <button type="button" class="chip" id="medCream" aria-pressed="false">🧴 Bezdeki "Krem" bunu da verildi saysın</button>
+      </div>
       <div class="modal-actions cols-3">
         <button type="button" class="modal-btn danger" id="btnMedDelete">🗑️ Sil</button>
         <button type="button" class="modal-btn cancel" id="btnMedCancel">Vazgeç</button>
@@ -1714,6 +1718,7 @@
         timeTouched: false,       // kullanıcı saati elle seçtiyse otomatik güncelleme yapma
         dateTouched: false,       // kullanıcı tarihi elle seçtiyse saat değişince tarihi değiştirme
         feedDate: '',             // ilk beslenme kaleminin günü (gece yarısını geçen beslenmede "dün" kalır)
+        draftTimes: {},           // yarım bırakılan türlerin elle seçilmiş saati: { tür: { date, h, m, dateTouched } }
         lastAutoTime: Date.now(),
 
         selectedHour: 12,
@@ -1810,7 +1815,7 @@
       var BE = null, bePromise = null, signedIn = false;
       function backend() {
         if (!bePromise) {
-          bePromise = import('./firebase-app.js?v=41')  /* sürüm: tarayıcı önbelleğindeki eski modül kullanılmasın */.then(function(m) { m.init(CFG.FIREBASE); BE = m; return m; });
+          bePromise = import('./firebase-app.js?v=42')  /* sürüm: tarayıcı önbelleğindeki eski modül kullanılmasın */.then(function(m) { m.init(CFG.FIREBASE); BE = m; return m; });
           bePromise.catch(function() { bePromise = null; });
         }
         return bePromise;
@@ -1983,7 +1988,7 @@
         $('barTitle').textContent = name === 'new' ? newTitle() : VIEWS[name].title;
         if (name === 'home') renderDrafts();
         window.scrollTo(0, 0);
-        if (name === 'history') { state.currentPage = 1; loadHistory(); }
+        if (name === 'history') { state.currentPage = 1; loadHistory(true); }
         if (name === 'report') initReport();
         if (name === 'notify') renderInbox();
         if (name === 'settings') { initSettings(); initNotify(); }
@@ -2013,8 +2018,9 @@
         closeFab();
         switchTab('new');
         if (type !== state.kayitTuru) {
+          stashTime(state.kayitTuru);
           selectType(type);
-          if (type !== 'Beslenme' && state.feedItems.length) setNow();   // yarım kalan beslenmenin saati bu kayda geçmesin
+          restoreTime(type);   // başka kaydın saati bu kayda geçmesin
         }
         if (type === 'Beslenme' && state.feedItems.length) syncMainTimeToFirstItem();
         saveDraftNow();
@@ -2022,8 +2028,26 @@
 
       // Formdan çıkınca girilenler silinmez (taslak); boş açılmış tür bırakılır
       function leaveForm() {
-        if (!state.kayitTuru || !typeHasDraft(state.kayitTuru)) selectType('');
+        if (!state.kayitTuru || !typeHasDraft(state.kayitTuru)) { selectType(''); setNow(); }
         saveDraftNow();
+      }
+
+      // Elle seçilen saat kendi türünün taslağında kalır. Kalemi olan beslenmede saati ilk kalem belirler.
+      function stashTime(type) {
+        if (!type) return;
+        delete state.draftTimes[type];
+        if (state.timeTouched && typeHasDraft(type)) {
+          state.draftTimes[type] = { date: $('olayTarih').value, h: state.selectedHour, m: state.selectedMinute, dateTouched: state.dateTouched };
+        }
+      }
+      function restoreTime(type) {
+        var t = state.draftTimes[type];
+        setNow();
+        if (!t || (type === 'Beslenme' && state.feedItems.length)) return;
+        state.selectedHour = t.h; state.selectedMinute = t.m; state.timeTouched = true;
+        $('olayTarih').value = t.date; syncDateText('olayTarih');
+        state.dateTouched = t.dateTouched;
+        updateTriggerButton();
       }
 
       function renderDrafts() {
@@ -2041,7 +2065,7 @@
         if (!confirm('Yarım kalan ' + kindLabel(type).toLocaleLowerCase('tr') + ' kaydı silinsin mi?')) return;
         clearTypeFields(type);
         syncSubBoxes();
-        if (state.kayitTuru === type) selectType('');
+        if (state.kayitTuru === type) { selectType(''); setNow(); }
         saveDraftNow();
         renderDrafts();
       }
@@ -2049,6 +2073,7 @@
       /* ---------------- DOKTOR RAPORU ---------------- */
 
       var reportInited = false;
+      var REPORT_MAX_DAYS = 92;   // logic.js ile aynı
 
       function isoOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 
@@ -2082,6 +2107,9 @@
         var s = $('reportStart').value, e = isoOf(new Date());   // bitiş her zaman bugün
         if (!s || !e) { alert('Başlangıç ve bitiş tarihi seçin.'); return; }
         if (s > e) { alert('Bitiş tarihi başlangıçtan önce olamaz.'); return; }
+        var oldest = shiftIso(e, 1 - REPORT_MAX_DAYS), cut = s < oldest;
+        if (cut) { s = oldest; setReportRange(s, e); }
+        $('reportNote').textContent = cut ? 'Rapor en fazla ' + REPORT_MAX_DAYS + ' gün olabilir: ' + trDate(s) + ' gününden başlatıldı.' : '';
         var body = $('reportBody');
         body.innerHTML = '<div class="card" style="text-align:center;color:#64748b;">Rapor hazırlanıyor...</div>';
         var btn = $('btnLoadReport');
@@ -2426,7 +2454,7 @@
         state.currentPage = 1;
         hideModal('filterModalBackdrop');
         renderFilterSummary();
-        loadHistory();
+        loadHistory(true);
       }
 
       // İçerik süzgecinde kayıtların hepsi indirilir; tarih seçilmediyse son 90 günle sınırla
@@ -2455,8 +2483,9 @@
         $('filterSummary').innerHTML = '<span>' + esc(parts.join(' · ')) + '</span><button type="button" id="btnFilterClear">Temizle</button>';
       }
 
-      // Sunucudan SADECE görüntülenen sayfayı ister
-      function loadHistory() {
+      // Sunucudan SADECE görüntülenen sayfayı ister.
+      // toTop: başka bir liste açılıyor (sayfa, süzgeç, sıralama); yoksa ekrandaki liste yerinde tazelenir, kaydırma korunur
+      function loadHistory(toTop) {
         var container = $('historyListContainer');
         var f = state.hf, filter = {};
         Object.keys(f).forEach(function(k) { if (k !== 'from' && k !== 'to' && f[k]) filter[k] = f[k]; });
@@ -2470,9 +2499,10 @@
         };
         var qKey = JSON.stringify(q);
         var hc = cacheGet(HIST_CACHE_KEY) || {};
+        var keep = !toTop && !!container.querySelector('[data-detail-idx]');
         if (hc[qKey]) {
-          renderHistoryList(hc[qKey]);
-        } else {
+          renderHistoryList(hc[qKey], toTop);
+        } else if (!keep) {
           container.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">Kayıtlar yükleniyor...</div>';
           $('btnPrevPage').disabled = true;
           $('btnNextPage').disabled = true;
@@ -2491,14 +2521,26 @@
           renderHistoryList(res);
         }).withFailureHandler(function(err) {
           if (reqId !== state.historyReqId) return;
-          if (hc[qKey]) { showToast('Liste güncellenemedi: ' + errMsg(err)); return; }
+          if (hc[qKey] || keep) { showToast('Liste güncellenemedi: ' + errMsg(err)); return; }
           container.innerHTML = '<div class="card" style="color:#dc2626;">Yükleme hatası: ' + esc(errMsg(err)) + '</div>';
           $('paginationBar').classList.add('hidden');
         }).getRecordsPage(q);
       }
 
-      function renderHistoryList(res) {
+      // Ekranın üstündeki kart: liste yenilenince aynı kart aynı yerde kalsın
+      function historyAnchor() {
+        if (currentTab !== 'history' || anyModalOpen() || !window.pageYOffset) return null;
+        var cards = $('historyListContainer').querySelectorAll('[data-rec-id]');
+        for (var i = 0; i < cards.length; i++) {
+          var b = cards[i].getBoundingClientRect();
+          if (b.bottom > 0) return { id: cards[i].getAttribute('data-rec-id'), top: b.top };
+        }
+        return null;
+      }
+
+      function renderHistoryList(res, toTop) {
         var container = $('historyListContainer');
+        var anchor = toTop ? null : historyAnchor();
         var pagBar = $('paginationBar');
         var list = res.records || [];
         state.currentFiltered = list;
@@ -2544,6 +2586,7 @@
           card.className = 'hist-item ' + typeClass;
           card.style.borderLeftColor = K.color;
           card.setAttribute('data-detail-idx', i);
+          card.setAttribute('data-rec-id', r.id);
           card.innerHTML =
             '<div class="hist-top">' +
               '<strong>' + esc(r.time) + '</strong><span>' + esc(r.user) + '</span>' +
@@ -2558,7 +2601,11 @@
         $('btnPrevPage').disabled = (res.page <= 1);
         $('btnNextPage').disabled = (res.page >= res.totalPages);
         state.totalPages = res.totalPages;
-        window.scrollTo(0, 0);
+        if (toTop) window.scrollTo(0, 0);
+        else if (anchor) {
+          var same = container.querySelector('[data-rec-id="' + anchor.id + '"]');
+          if (same) window.scrollBy(0, same.getBoundingClientRect().top - anchor.top);
+        }
       }
 
       /* ---------------- DETAY / DÜZENLE / SİL ---------------- */
@@ -2737,6 +2784,15 @@
         state.editFeedItems = updated;
       }
 
+      // Düzenleme formunun o anki hali: değişiklik var mı diye karşılaştırılır
+      function editSnapshot() {
+        return Array.prototype.map.call($('detailEditSection').querySelectorAll('input, select, textarea'), function(x) { return x.value; })
+          .concat(state.editPlanMin).join('\u0001');
+      }
+      function editDirty() {
+        return !$('detailEditSection').classList.contains('hidden') && editSnapshot() !== state.editStart;
+      }
+
       function enterEditMode() {
         var r = state.activeDetailRecord;
         if (!r) return;
@@ -2785,6 +2841,7 @@
           toggleEditDigerFields();
           $('editDigerNot').value = r.note || '';
         }
+        state.editStart = editSnapshot();
       }
 
       // Düzenlemede saat gece yarısının öbür yanına alınırsa (00:05 → 23:55 ya da tersi) gün de kayar.
@@ -3703,7 +3760,7 @@
       // Ana sayfa: bugünkü dozlar
       function renderMeds() {
         var card = $('medCard');
-        var all = BE && lastStatus ? BE.medDoses(medList, lastStatus.medEvents || [], Date.now(), lastStatus.diaperTimes || []) : [];
+        var all = BE && lastStatus ? BE.medDoses(medList, lastStatus.medEvents || [], Date.now(), lastStatus.diaperTimes || [], lastStatus.creamTimes || []) : [];
         // Bezle takip edilenler krem sayacı gibi ayrı şeritte: "son verilişten beri X bez"
         $('diaperMeds').innerHTML = all.filter(function(d) { return !d.time; }).map(function(d) {
           var due = d.state !== 'upcoming';
@@ -3763,8 +3820,14 @@
         $('medEveryBox').classList.toggle('hidden', mode === 'need');
         $('medStartBox').classList.toggle('hidden', mode === 'need');
         $('medTimesBox').classList.toggle('hidden', mode !== 'daily' && mode !== 'days');
+        $('medCreamBox').classList.toggle('hidden', mode !== 'diapers');
         if (!$('medStartDate').value) $('medStartDate').value = todayIso();
         renderMedTimes(times);
+      }
+
+      function setMedCream(on) {
+        $('medCream').classList.toggle('active', on);
+        $('medCream').setAttribute('aria-pressed', on);
       }
 
       function stepMedEvery(d) {
@@ -3782,6 +3845,8 @@
         $('medTimes').innerHTML = '';
         var mode = medModeOf(m);
         setMedMode(mode, mode === 'daily' ? m.times.length : (m.every || 1), m.times || []);
+        // Yeni ilaçta açık gelir: bezle takip edilen genelde pişik kremidir
+        setMedCream(medEditing && mode === 'diapers' && BE ? BE.isCreamMed(medEditing) : true);
         $('btnMedDelete').classList.toggle('hidden', !medEditing);
         showModal('medModalBackdrop');
       }
@@ -3795,7 +3860,7 @@
         var dup = medList.some(function(m) { return m !== medEditing && m.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'); });
         if (dup) { alert('Bu adla bir ilaç zaten var.'); return; }
         var data = { name: name, mode: medMode, times: times, every: Number($('medEvery').textContent),
-          startDate: $('medStartDate').value };
+          startDate: $('medStartDate').value, cream: $('medCream').classList.contains('active') };
         var btn = $('btnMedSave');
         btn.disabled = true;
         backend().then(function(b) { return b.saveMed(medEditing && medEditing.id, data); })
@@ -3890,8 +3955,8 @@
       document.addEventListener('click', function(e) {
         try {
           if (e.target && e.target.id === 'timeModalBackdrop') { closeTimeModal(); return; }
-          if (e.target && e.target.id === 'feedModalBackdrop') { closeFeedModal(); return; }
-          if (e.target && e.target.id === 'detailModalBackdrop') { closeDetailModal(); return; }
+          if (e.target && e.target.id === 'feedModalBackdrop') return;   // yanlış dokunuş girilenleri silmesin; İptal düğmesi var
+          if (e.target && e.target.id === 'detailModalBackdrop') { if (!editDirty()) closeDetailModal(); return; }
           if (e.target && e.target.id === 'planModalBackdrop') { cancelPlan(); return; }
           if (e.target && e.target.id === 'filterModalBackdrop') { hideModal('filterModalBackdrop'); return; }
           if (e.target && e.target.id === 'sortModalBackdrop') { hideModal('sortModalBackdrop'); return; }
@@ -3966,7 +4031,7 @@
             $('sortLabel').textContent = state.sortOrder === 'DESC' ? 'En yeni' : 'En eski';
             hideModal('sortModalBackdrop');
             state.currentPage = 1;
-            loadHistory();
+            loadHistory(true);
             return;
           }
           if (target.hasAttribute('data-newtype')) { openNewRecord(target.getAttribute('data-newtype')); return; }
@@ -3974,6 +4039,7 @@
           if (target.hasAttribute('data-med-edit')) { openMedModal(Number(target.getAttribute('data-med-edit'))); return; }
           if (target.hasAttribute('data-medmode')) { setMedMode(target.getAttribute('data-medmode')); return; }
           if (target.hasAttribute('data-med-step')) { stepMedEvery(Number(target.getAttribute('data-med-step'))); return; }
+          if (target.id === 'medCream') { setMedCream(!target.classList.contains('active')); return; }
           if (target.id === 'btnMedSave') { saveMed(); return; }
           if (target.id === 'btnMedCancel') { hideModal('medModalBackdrop'); return; }
           if (target.id === 'btnMedDelete') { deleteMed(); return; }
@@ -3989,6 +4055,7 @@
           if (target.id === 'btnPlanSkip') { finishPlan(false); return; }
           if (target.id === 'btnPlanBack') { cancelPlan(); return; }
           if (target.hasAttribute('data-ob-retry')) { outboxRetry(target.getAttribute('data-ob-retry')); return; }
+          if (target.hasAttribute('data-ob-fix')) { outboxFix(target.getAttribute('data-ob-fix')); return; }
           if (target.hasAttribute('data-ob-del')) { outboxDelete(target.getAttribute('data-ob-del')); return; }
           if (target.id === 'btnAdminImport') { adminRun('adminImport', target); return; }
           if (target.id === 'btnAdminBackup') { adminRun('adminBackupNow', target); return; }
@@ -4026,8 +4093,8 @@
           }
 
           if (target.id === 'evPrev' || target.id === 'evNext') { showEventsPage(evPage + (target.id === 'evNext' ? 1 : -1)); return; }
-          if (target.id === 'btnPrevPage') { if (state.currentPage > 1) { state.currentPage--; loadHistory(); } return; }
-          if (target.id === 'btnNextPage') { if (state.currentPage < (state.totalPages || 1)) { state.currentPage++; loadHistory(); } return; }
+          if (target.id === 'btnPrevPage') { if (state.currentPage > 1) { state.currentPage--; loadHistory(true); } return; }
+          if (target.id === 'btnNextPage') { if (state.currentPage < (state.totalPages || 1)) { state.currentPage++; loadHistory(true); } return; }
 
           if (target.id === 'btnOpenTimeModal') { openTimeModal('main'); return; }
           if (target.id === 'btnOpenFeedItemTime') { openTimeModal('feedItem'); return; }
@@ -4127,7 +4194,7 @@
           if (openModals.sortModalBackdrop) hideModal('sortModalBackdrop');
           if (openModals.timeModalBackdrop) closeTimeModal();
           if (openModals.feedModalBackdrop) closeFeedModal();
-          if (openModals.detailModalBackdrop) closeDetailModal();
+          if (openModals.detailModalBackdrop && (!editDirty() || confirm('Değişiklikler kaydedilmeden kapatılsın mı?'))) closeDetailModal();
           if (openModals.medModalBackdrop) hideModal('medModalBackdrop');
           try { history.pushState({ tab: currentTab }, ''); } catch (err) {}
           return;
@@ -4180,6 +4247,7 @@
         var f = KINDS[type];
         f.chips.forEach(function(k) { setChipValue(k, CHIP_DEFAULTS[k]); });
         f.texts.forEach(function(id) { $(id).value = ''; });
+        delete state.draftTimes[type];
         if (type === 'Beslenme') { state.feedItems = []; state.feedDate = ''; state.editingFeedIdx = -1; renderFeedItems(); }
         if (type === 'Bez') clearPhoto();
       }
@@ -4213,7 +4281,7 @@
         KIND_LIST.forEach(function(t) { if (!pending && t !== savedType && typeHasDraft(t)) pending = t; });
         selectType(pending);
         if (pending === 'Beslenme' && state.feedItems.length) syncMainTimeToFirstItem();
-        else setNow();
+        else restoreTime(pending);
 
         var btn = $('submitBtn');
         btn.disabled = false;
@@ -4232,7 +4300,7 @@
       function saveDraftNow() {
         clearTimeout(draftTimer);
         var d = { v: 2, at: Date.now(), kayitTuru: state.kayitTuru, onForm: currentTab === 'new', chips: {}, texts: {},
-                  feedItems: state.feedItems, feedDate: state.feedDate, dateTouched: state.dateTouched,
+                  feedItems: state.feedItems, feedDate: state.feedDate, dateTouched: state.dateTouched, draftTimes: state.draftTimes,
                   timeTouched: state.timeTouched, date: $('olayTarih').value, h: state.selectedHour, m: state.selectedMinute,
                   photo: state.photoBase64, photoName: state.photoName };
         var empty = !state.kayitTuru;
@@ -4265,6 +4333,7 @@
         Object.keys(d.texts || {}).forEach(function(id) { if ($(id)) $(id).value = d.texts[id] || ''; });
         state.feedItems = d.feedItems || [];
         state.feedDate = state.feedItems.length ? d.feedDate || '' : '';
+        state.draftTimes = d.draftTimes || {};
         renderFeedItems();
         syncSubBoxes();
         if (d.photo) {
@@ -4433,6 +4502,8 @@
       }
 
       function sendRecord(payload) {
+        // Sunucunun kuralları burada da denenir: hatalı değer "Kaydedildi" denmeden, form doluyken söylenir
+        try { if (BE) BE.checkRecord(payload); } catch (err) { alert(errMsg(err)); return; }
         var list = readOutbox();
         list.push({ p: payload, at: Date.now(), err: '' });
         if (!writeOutbox(list)) { sendRecordDirect(payload); return; }  // telefona sığmadı (büyük fotoğraf): eski usul bekleyerek gönder
@@ -4505,7 +4576,8 @@
         }
         failed.forEach(function(x) {
           h += '<div class="ob-err">⚠️ Gönderilemedi: ' + esc(outboxLabel(x.p)) + ' — ' + esc(x.err) +
-               '<br><button type="button" data-ob-retry="' + esc(x.p.id) + '">Tekrar dene</button>' +
+               '<br><button type="button" data-ob-fix="' + esc(x.p.id) + '">Düzelt</button>' +
+               '<button type="button" data-ob-retry="' + esc(x.p.id) + '">Tekrar dene</button>' +
                '<button type="button" data-ob-del="' + esc(x.p.id) + '">Sil</button></div>';
         });
         bar.innerHTML = h;
@@ -4518,6 +4590,53 @@
         l.forEach(function(x) { if (x.p.id === id) x.err = ''; });
         writeOutbox(l);
         flushOutbox();
+      }
+
+      // Gönderilemeyen kaydı formda dolu olarak açar; kaydedilince aynı kimlikle yeniden gönderilir
+      function outboxFix(id) {
+        var item = readOutbox().filter(function(x) { return x.p.id === id; })[0];
+        if (!item) return;
+        var p = item.p, k = p.kind || p.kayitTuru, t = (p.olayZamani || '').split('T'), hm = (t[1] || '00:00').split(':');
+        if (!KINDS[k]) return;
+        if (typeHasDraft(k) && !confirm('Yarım kalan ' + kindLabel(k).toLocaleLowerCase('tr') + ' kaydının yerine bu kayıt açılsın mı?')) return;
+        openNewRecord(k);
+        clearTypeFields(k);
+        var notes = KINDS[k].texts;
+        $(notes[notes.length - 1]).value = p.not || '';
+        if (k === 'Bez') {
+          setChipValue('cis', /çiş/i.test(p.bezDurumu) ? '1' : '');
+          setChipValue('kaka', /kaka/i.test(p.bezDurumu) ? '1' : '');
+          setChipValue('krem', p.pisikKremi === 'Evet' ? '1' : '');
+          setChipValue('yildiz', p.yildiz ? '1' : '');
+          if (p.photoBase64) {
+            state.photoBase64 = p.photoBase64; state.photoName = 'bez.jpg';
+            $('photoPreviewImg').src = p.photoBase64;
+            $('photoFileName').textContent = state.photoName;
+            $('photoPreviewWrap').classList.remove('hidden');
+          }
+        } else if (k === 'Beslenme') {
+          state.feedItems = (p.feedItems || []).map(function(it) {
+            var s = (it.startTime || t[1]).split(':');
+            return { kind: it.kind, meme: it.meme, sure: it.sure, ml: it.ml, startTime: it.startTime, hour: Number(s[0]), minute: Number(s[1]) };
+          });
+          state.feedDate = t[0];
+        } else if (k === 'İlaç') {
+          var listed = medList.some(function(m) { return m.name === p.ilac; });
+          setChipValue('ilacSecimi', listed ? p.ilac : 'Diğer');
+          $('ilacDigerText').value = listed ? '' : p.ilac;
+        } else if (k === 'Ateş') $('ates').value = p.ates;
+        else if (k === 'Kusma') setChipValue('kusma', p.kusma || '');
+        else if (k === 'Diğer') $('digerOlayText').value = String(p.neOldu || '').replace(/^Diğer:\s*/, '');
+        syncSubBoxes();
+        state.selectedHour = Number(hm[0]); state.selectedMinute = Number(hm[1]);
+        state.timeTouched = true;
+        if (k === 'Beslenme' && state.feedItems.length) { syncMainTimeToFirstItem(); renderFeedItems(); }
+        else setFormDate(t[0]);
+        updateTriggerButton();
+        state.formId = p.id;
+        saveDraftNow();
+        writeOutbox(readOutbox().filter(function(x) { return x.p.id !== id; }));
+        renderOutbox();
       }
 
       function outboxDelete(id) {

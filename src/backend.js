@@ -311,6 +311,10 @@ export async function deleteMed(id) {
 
 export const medDoses = L.medDoses;
 export const medMode = L.medMode;
+export const isCreamMed = L.isCreamMed;
+
+/** Kaydı göndermeden denetler; hatalıysa kullanıcıya gösterilecek mesajla hata fırlatır. */
+export function checkRecord(data) { L.buildRecord(data, null, ''); }
 
 /* ---------------- bildirim anahtarı (FCM) ---------------- */
 

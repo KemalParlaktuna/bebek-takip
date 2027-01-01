@@ -85,6 +85,11 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 - Beslenme kalemi: "⏱ Bıraktı: süreyi güncelle" süreyi başlangıç saatinden şu ana göre hesaplar (zorunlu değil).
 - İlaç planı: gerektiğinde / günde X kez / X günde 1 / X bezde 1; sayı, başlangıç günü ve saat kullanıcıdan.
   Bezle takip edilenler (ör. pişik kremi) ana sayfada ayrı şeritte "son verilişten beri X bez".
+  Bezdeki "Krem" işareti, ilacın `cream` seçeneği açıksa veriliş sayılır (`isCreamMed`; eski tanımda ada bakılır).
+  Saatli dozda kayıt, doz aralığının en fazla dörtte biri kadar erkense o doza, değilse önceki doza (geç veriliş) sayılır.
+- Kaydet'te `checkRecord` (logic.js `buildRecord`) sunucu kurallarını önceden dener; yine de gönderilemeyen kayıt "Düzelt" ile formda açılır.
+- Elle seçilen saat kendi türünün taslağında kalır (`draftTimes`), başka kayda geçmez.
+- Geçmiş canlı yenilenince kaydırma korunur; sadece sayfa/filtre/sıralama değişince başa döner (`loadHistory(true)`).
 - Bildirim: sadece beslenme hatırlatması (bez bildirimi kaldırıldı).
 - Telefonda sayı girişi uygulamanın kendi tuş takımıyla (sistem klavyesi açılmaz); tarih GG/AA/YYYY.
 - Yarım kalan form taslağı telefonda saklanır (12 saat, `bebek_taslak_v2`); kayıt gönderimi kuyrukla arka planda (internetsiz de çalışır).

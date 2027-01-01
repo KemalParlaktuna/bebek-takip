@@ -109,7 +109,15 @@ export function buildMed(data) {
   }
   const startDate = String(data.startDate || '');
   if (mode !== 'need' && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) throw new Error('Başlangıç günü seçilmeli.');
-  return { name, mode, times, every, startDate: mode === 'need' ? '' : startDate, active: data.active !== false };
+  const med = { name, mode, times, every, startDate: mode === 'need' ? '' : startDate, active: data.active !== false };
+  if (mode === 'diapers') med.cream = data.cream === undefined ? isCreamMed({ name, mode }) : !!data.cream;
+  return med;
+}
+
+/** Bez formundaki "Krem" işareti bu ilacı verilmiş sayar mı? Seçilmemişse (eski tanım) ada bakılır. */
+export function isCreamMed(m) {
+  if (!m || medMode(m) !== 'diapers') return false;
+  return m.cream === undefined ? /krem|crem|pişik|merhem|pomad/i.test(String(m.name)) : !!m.cream;
 }
 
 function daysBetween(a, b) { return Math.round((parseLocal(b + ' 12:00') - parseLocal(a + ' 12:00')) / DAY_MS); }
@@ -117,19 +125,21 @@ function daysBetween(a, b) { return Math.round((parseLocal(b + ' 12:00') - parse
 /**
  * Bugünkü ilaç dozları (İstanbul günü). meds: buildMed biçiminde, events: [{med, at}] (son ~36 saat),
  * diaperTimes: son ~36 saatin bez kayıt zamanları.
- * Saatli dozlarda her dozun penceresi komşu dozlarla arasının yarısına kadardır (tek dozda ±12 saat);
- * pencerede o ilacın kaydı varsa doz "verildi" sayılır.
+ * creamTimes: krem işaretli bezlerin zamanları (isCreamMed olan ilaçlar için veriliş sayılır).
+ * Saatli dozda bir kayıt, doz aralığının en fazla dörtte biri kadar erkense o doza sayılır (günde 1'de 6 saat,
+ * günde 2'de 3 saat); daha erkense önceki dozun geç verilişidir. Böylece akşam geç verilen doz ertesi sabahı kapatmaz.
  * state: 'given' | 'upcoming' | 'due' (saatine 30 dk kala – 30 dk sonrası) | 'late'
  * "N bezde 1" dozlarında time boştur; diapers = son verilişten (veya başlangıçtan) beri bez sayısı.
  */
-export function medDoses(meds, events, nowMs, diaperTimes) {
+export function medDoses(meds, events, nowMs, diaperTimes, creamTimes) {
   const day = fmt(nowMs, 'yyyy-MM-dd');
   const out = [];
   (meds || []).forEach((m) => {
     if (!m || m.active === false || !m.name) return;
     const mode = medMode(m);
     if (mode === 'need' || (m.startDate && m.startDate > day)) return;
-    const given = (events || []).filter((e) => e.med === m.name).map((e) => Number(e.at));
+    const given = (events || []).filter((e) => e.med === m.name).map((e) => Number(e.at))
+      .concat(isCreamMed(m) ? creamTimes || [] : []);
     if (mode === 'diapers') {
       // shortcut: yalnız son 36 saat görülür; son veriliş daha eskiyse sayım 36 saatten başlar
       const since = Math.max(given.length ? Math.max(...given) : 0, m.startDate ? parseLocal(m.startDate + ' 00:00') : 0);
@@ -145,7 +155,7 @@ export function medDoses(meds, events, nowMs, diaperTimes) {
     slots.forEach((ts, i) => {
       const prev = i > 0 ? slots[i - 1] : slots[slots.length - 1] - DAY_MS;
       const next = i < slots.length - 1 ? slots[i + 1] : slots[0] + DAY_MS;
-      const from = (prev + ts) / 2, to = (ts + next) / 2;
+      const from = ts - (ts - prev) / 4, to = next - (next - ts) / 4;
       const at = given.find((g) => g >= from && g < to) || 0;
       let state = 'late';
       if (at) state = 'given';
@@ -373,13 +383,15 @@ export function computeStatus(recs, nowMs = Date.now()) {
   const res = {
     lastFeedTime: '', feedAgo: '', lastBreast: '', nextBreast: '',
     tailSide: '', tailMinutes: 0, nextRemaining: 0, minBreastMin: MIN_BREAST_MIN,
-    nextFeedTs: 0, nextFeedTime: '', lastFeedTs: 0, medEvents: [], diaperTimes: []
+    nextFeedTs: 0, nextFeedTime: '', lastFeedTs: 0, medEvents: [], diaperTimes: [], creamTimes: []
   };
   const rows = recs.filter((r) => r && r.eventAt).slice().sort((a, b) => b.eventAt - a.eventAt);
   // İlaç planı için son 36 saatte verilen ilaçlar (dozlar istemcide medDoses ile hesaplanır)
   res.medEvents = rows.filter((r) => r.type === 'Diğer' && r.med && r.eventAt > nowMs - 1.5 * DAY_MS)
     .map((r) => ({ med: String(r.med), at: r.eventAt }));
-  res.diaperTimes = rows.filter((r) => r.type === 'Bez' && r.eventAt > nowMs - 1.5 * DAY_MS).map((r) => r.eventAt);
+  const diapers = rows.filter((r) => r.type === 'Bez' && r.eventAt > nowMs - 1.5 * DAY_MS);
+  res.diaperTimes = diapers.map((r) => r.eventAt);
+  res.creamTimes = diapers.filter((r) => r.cream === 'Evet').map((r) => r.eventAt);
   let feedDone = false, breastDone = false;
   for (let i = 0; i < rows.length && !(feedDone && breastDone); i++) {
     const r = rows[i];
@@ -425,6 +437,7 @@ function accumulateTail(rows, startIdx, res) {
 
 /* ---------------- doktor raporu ---------------- */
 
+export const REPORT_MAX_DAYS = 92;   // index.html'deki REPORT_MAX_DAYS ile aynı
 export function reportRange(startIso, endIso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startIso || '') || !/^\d{4}-\d{2}-\d{2}$/.test(endIso || '')) {
     throw new Error('Başlangıç ve bitiş tarihi seçilmeli.');
@@ -433,7 +446,7 @@ export function reportRange(startIso, endIso) {
   const endExcl = parseLocal(endIso + ' 00:00') + 86400000;
   if (endExcl <= start) throw new Error('Bitiş tarihi başlangıçtan önce olamaz.');
   const dayCount = Math.round((endExcl - start) / 86400000);
-  if (dayCount > 92) throw new Error('En fazla 92 günlük rapor alınabilir.');
+  if (dayCount > REPORT_MAX_DAYS) throw new Error('En fazla ' + REPORT_MAX_DAYS + ' günlük rapor alınabilir.');
   return { start, endExcl, dayCount };
 }
 

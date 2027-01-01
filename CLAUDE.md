@@ -109,7 +109,8 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 - Geçmiş: Filtre (olay tipi + içerik: bezde çiş/kaka/kuru/fotoğraflı/eski kaka rengi, ilaç adı, ateş ≥38, kusma miktarı, yıldızlı;
   isteğe bağlı tarih aralığı) ve Sıralama düğmeleri. İçerik süzgecinde o tür/aralıktaki kayıtların hepsi okunup istemcide sayfalanır; tarih seçilmezse son 90 gün.
 - Doktor raporu: varsayılan aralık son doktor ziyaretinden bugüne (yoksa son 7 gün). Özet kutuları: bez, ıslak, kirli, beslenme
-  (ortalama beslenme aralığı kaldırıldı). Günlük tablo, 24 saatlik haftalık zaman çizelgesi (renk girilmemiş kaka kahverengi daire).
+  (ortalama beslenme aralığı kaldırıldı). Günlük tablo, 24 saatlik haftalık zaman çizelgesi (renk girilmemiş kaka kahverengi daire):
+  telefonda ekrana sığan dar çizim, geniş ekranda ve yazdırmada geniş çizim (`timelineSvg(.., phone)`). 2027'den beri bez kaydı olmayan günde bez satırları çizilmez.
 - "Şu an beslenme giriliyor" kilidi Aralık 2026'da kaldırıldı (beslenmeyi tek kişi giriyor).
 - Firebase Hosting + kendi alan adına taşıma konuşuldu, sonraya bırakıldı.
 

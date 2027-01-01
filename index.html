@@ -1090,7 +1090,7 @@
     .ds-now { stroke: var(--danger); stroke-width: 1.5; }
     .ds-legend { display: flex; gap: 14px; margin-top: 6px; font-size: 12px; color: var(--muted); }
     .ds-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; }
-    #diaperMeds { grid-column: 1 / -1; }
+    .tile-feed, #diaperMeds { grid-column: 1 / -1; }
     .undo-bar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav) + 44px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 14px; background: #0f172a; color: #fff; font-size: 15px; font-weight: 600; z-index: 890; box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
     .undo-bar.hidden { display: none; }
     .undo-bar button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #334155; color: #fff; font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; }
@@ -1161,12 +1161,6 @@
         <strong id="stFeed">Yükleniyor...</strong>
         <span class="tile-time" id="stFeedTime"></span>
         <span class="status-sub" id="stFeedSub"></span>
-      </div>
-      <div class="status-item tile-diaper">
-        <div class="tile-label">🧷 Son Bez Kaydı</div>
-        <strong id="stDiaper">Yükleniyor...</strong>
-        <span class="tile-time" id="stDiaperTime"></span>
-        <span class="status-sub" id="stDiaperSub"></span>
       </div>
       <div class="med-card hidden" id="medCard"></div>
       <div id="diaperMeds"></div>
@@ -1274,7 +1268,6 @@
         <label class="sec-title" style="margin-top:18px;">İsteğe bağlı</label>
         <div class="pill-row">
           <div data-group="yildiz" data-toggle><button type="button" class="pill-tog star" data-val="1">☆ Yıldızla</button></div>
-          <div data-group="krem" data-toggle><button type="button" class="pill-tog" data-val="1">🧴 Krem</button></div>
         </div>
         <div class="breast-hint">Yıldızlılar Geçmiş’te ★ düğmesiyle bulunur.</div>
         <div class="chip-grid" style="margin-top:10px;">
@@ -1577,7 +1570,7 @@
                 <option value="Çiş + kaka">Çiş + kaka</option>
               </select>
             </div>
-            <div class="edit-field">
+            <div class="edit-field" id="editKremField">
               <label>Krem</label>
               <select id="editPisikKremi">
                 <option value="Hayır">Sürülmedi</option>
@@ -1724,9 +1717,6 @@
         <label id="medTimesLabel">Verme saatleri</label>
         <div class="med-times" id="medTimes"></div>
       </div>
-      <div class="edit-field hidden" id="medCreamBox">
-        <button type="button" class="chip" id="medCream" aria-pressed="false">🧴 Bezdeki "Krem" bunu da verildi saysın</button>
-      </div>
       <div class="modal-actions cols-3">
         <button type="button" class="modal-btn danger" id="btnMedDelete">🗑️ Sil</button>
         <button type="button" class="modal-btn cancel" id="btnMedCancel">Vazgeç</button>
@@ -1763,7 +1753,7 @@
         minBreast: 15,                        // bir meme en az kaç dk emzirilmeli
 
         kayitTuru: '',            // arayüzdeki olay tipi: KINDS anahtarı
-        cis: '', kaka: '', krem: '', yildiz: '',
+        cis: '', kaka: '', yildiz: '',
         kusma: '',
         ilacSecimi: '',
         userName: '',             // formu dolduran: giriş yapan kişinin adı
@@ -1790,7 +1780,7 @@
       // Olay tipleri: Beslenme ve Bez kendi türü, diğerleri sunucuda "Diğer" türü + olay adı (event)
       var KINDS = {
         'Beslenme': { icon: '🍼', sec: 'secBeslenme', chips: [], texts: ['beslenmeNot'], color: '#16a34a' },
-        'Bez':      { icon: '🧷', sec: 'secBez', chips: ['cis', 'kaka', 'krem', 'yildiz'], texts: ['bezNot'], color: '#d97706' },
+        'Bez':      { icon: '🧷', sec: 'secBez', chips: ['cis', 'kaka', 'yildiz'], texts: ['bezNot'], color: '#d97706' },
         'İlaç':     { icon: '💊', sec: 'secIlac', chips: ['ilacSecimi'], texts: ['ilacDigerText', 'ilacNot'], event: 'İlaç/damla verildi', color: '#7c3aed' },
         'Kusma':    { icon: '🤮', sec: 'secKusma', chips: ['kusma'], texts: ['kusmaNot'], event: 'Kusma', color: '#0891b2' },
         'Ateş':     { icon: '🌡️', sec: 'secAtes', chips: [], texts: ['ates', 'atesNot'], event: 'Ateş ölçüldü', color: '#dc2626' },
@@ -1844,7 +1834,7 @@
       var BE = null, bePromise = null, signedIn = false;
       function backend() {
         if (!bePromise) {
-          bePromise = import('./firebase-app.js?v=43')  /* sürüm: tarayıcı önbelleğindeki eski modül kullanılmasın */.then(function(m) { m.init(CFG.FIREBASE); BE = m; return m; });
+          bePromise = import('./firebase-app.js?v=44')  /* sürüm: tarayıcı önbelleğindeki eski modül kullanılmasın */.then(function(m) { m.init(CFG.FIREBASE); BE = m; return m; });
           bePromise.catch(function() { bePromise = null; });
         }
         return bePromise;
@@ -2673,7 +2663,7 @@
         } else if (r.type === 'Bez') {
           if (r.diaperStatus) rows.push(['Bezde', r.diaperStatus]);
           if (r.rash) rows.push(['Pişik Durumu', r.rash]);
-          if (r.cream) rows.push(['Krem', r.cream === 'Evet' ? 'Sürüldü' : 'Sürülmedi']);
+          if (r.cream === 'Evet') rows.push(['Krem', 'Sürüldü']);   // eski kayıtlarda
           if (r.poopAmount) rows.push(['Kaka Miktarı', r.poopAmount]);
           if (r.poopColor) rows.push(['Kaka Rengi', r.poopColor]);
           if (r.poopCons) rows.push(['Kaka Kıvamı', r.poopCons]);
@@ -2852,6 +2842,7 @@
         if (isBez) {
           $('editKuru').hidden = $('editKuru').disabled = !!r.diaperStatus && r.diaperStatus !== 'Kuru';   // artık sorulmuyor, sadece eski kayıtlarda
           $('editBezDurumu').value = r.diaperStatus || 'Kuru';
+          $('editKremField').classList.toggle('hidden', r.cream !== 'Evet');   // artık sorulmuyor, sadece eski kayıtlarda
           $('editPisikKremi').value = r.cream || 'Hayır';
           $('editBezNot').value = r.note || '';
         } else if (isBeslenme) {
@@ -3676,7 +3667,6 @@
           var fa = res.lastFeedTs ? agoText(res.lastFeedTs) : res.feedAgo;
           setLast('stFeed', res.lastFeedTime, fa);
         }
-        if (res.lastDiaperTs) setLast('stDiaper', res.lastDiaperTime, agoText(res.lastDiaperTs));
       }
       setInterval(function() {
         refreshAgo(); renderMeds(); renderDayStrip();
@@ -3741,8 +3731,6 @@
           setLast('stFeed', 'Henüz kayıt yok', '');
           feedSub.textContent = '';
         }
-        if (!res.lastDiaperTs && res.today) setLast('stDiaper', 'Henüz kayıt yok', '');
-        $('stDiaperSub').textContent = res.lastDiaper || '';
         renderDayStrip();
         state.nextBreast = res.nextBreast || '';
         nextFeedTs = Number(res.nextFeedTs || 0);
@@ -3756,7 +3744,7 @@
       }
 
       function statusFailed(err) {
-        $('stFeed').textContent = $('stDiaper').textContent = '-';
+        $('stFeed').textContent = '-';
         showError('Durum yüklenemedi: ' + errMsg(err));
       }
 
@@ -3897,7 +3885,7 @@
         cacheSet('bt_meds', list);
         renderMedChips();
         renderMedSettings();
-        if (lastStatus) renderStatus(lastStatus); else renderMeds();   // krem kartı ilaç listesine de bağlı
+        if (lastStatus) renderStatus(lastStatus); else renderMeds();
       }
 
       // Formdaki ilaç düğmeleri listeden gelir; listede olmayan eski seçim temizlenir
@@ -3932,8 +3920,8 @@
         var card = $('medCard');
         // Henüz gönderilmemiş verişler de sayılır: internetsizken "Verdim" tekrar görünmesin
         var waiting = readOutbox().filter(function(x) { return !x.err && x.p.ilac; }).map(function(x) { return { med: x.p.ilac, at: Date.parse(x.p.olayZamani + ':00+03:00') }; });
-        var all = BE && lastStatus ? BE.medDoses(medList, (lastStatus.medEvents || []).concat(waiting), Date.now(), lastStatus.diaperTimes || [], lastStatus.creamTimes || []) : [];
-        // Bezle takip edilenler krem sayacı gibi ayrı şeritte: "son verilişten beri X bez"
+        var all = BE && lastStatus ? BE.medDoses(medList, (lastStatus.medEvents || []).concat(waiting), Date.now(), lastStatus.diaperTimes || []) : [];
+        // Bezle takip edilenler ayrı şeritte: "son verilişten beri X bez"
         $('diaperMeds').innerHTML = all.filter(function(d) { return !d.time; }).map(function(d) {
           var due = d.state !== 'upcoming';
           if (due) return '<div class="cream-banner due"><span><b>💊 ' + esc(d.name) + ' zamanı</b><br>Son verilişten beri ' + d.diapers + ' bez geçti</span>' +
@@ -4021,14 +4009,8 @@
         $('medEveryBox').classList.toggle('hidden', mode === 'need');
         $('medStartBox').classList.toggle('hidden', mode === 'need');
         $('medTimesBox').classList.toggle('hidden', mode !== 'daily' && mode !== 'days');
-        $('medCreamBox').classList.toggle('hidden', mode !== 'diapers');
         if (!$('medStartDate').value) $('medStartDate').value = todayIso();
         renderMedTimes(times);
-      }
-
-      function setMedCream(on) {
-        $('medCream').classList.toggle('active', on);
-        $('medCream').setAttribute('aria-pressed', on);
       }
 
       function stepMedEvery(d) {
@@ -4046,8 +4028,6 @@
         $('medTimes').innerHTML = '';
         var mode = medModeOf(m);
         setMedMode(mode, mode === 'daily' ? m.times.length : (m.every || 1), m.times || []);
-        // Yeni ilaçta açık gelir: bezle takip edilen genelde pişik kremidir
-        setMedCream(medEditing && mode === 'diapers' && BE ? BE.isCreamMed(medEditing) : true);
         $('btnMedDelete').classList.toggle('hidden', !medEditing);
         showModal('medModalBackdrop');
       }
@@ -4061,7 +4041,7 @@
         var dup = medList.some(function(m) { return m !== medEditing && m.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'); });
         if (dup) { alert('Bu adla bir ilaç zaten var.'); return; }
         var data = { name: name, mode: medMode, times: times, every: Number($('medEvery').textContent),
-          startDate: $('medStartDate').value, cream: $('medCream').classList.contains('active') };
+          startDate: $('medStartDate').value };
         var btn = $('btnMedSave');
         btn.disabled = true;
         backend().then(function(b) { return b.saveMed(medEditing && medEditing.id, data); })
@@ -4248,7 +4228,6 @@
           if (target.hasAttribute('data-med-edit')) { openMedModal(Number(target.getAttribute('data-med-edit'))); return; }
           if (target.hasAttribute('data-medmode')) { setMedMode(target.getAttribute('data-medmode')); return; }
           if (target.hasAttribute('data-med-step')) { stepMedEvery(Number(target.getAttribute('data-med-step'))); return; }
-          if (target.id === 'medCream') { setMedCream(!target.classList.contains('active')); return; }
           if (target.id === 'btnMedSave') { saveMed(); return; }
           if (target.id === 'btnMedCancel') { hideModal('medModalBackdrop'); return; }
           if (target.id === 'btnMedDelete') { deleteMed(); return; }
@@ -4405,7 +4384,7 @@
 
       /* ---------------- KAYDET ---------------- */
 
-      var CHIP_DEFAULTS = { kayitTuru: '', cis: '', kaka: '', krem: '', yildiz: '', kusma: '', ilacSecimi: '' };
+      var CHIP_DEFAULTS = { kayitTuru: '', cis: '', kaka: '', yildiz: '', kusma: '', ilacSecimi: '' };
 
       function chipGroupEl(key) { return document.querySelector('#viewNewRecord [data-group="' + key + '"]'); }
 
@@ -4607,7 +4586,7 @@
           if (!finalIlac) { alert(state.ilacSecimi === 'Diğer' ? 'Lütfen ilaç adını yazın.' : 'Lütfen ilacı seçin.'); return; }
         }
         if (isBez && !state.cis && !state.kaka) {
-          alert('Çiş veya kaka seçin.' + (state.krem ? ' Sadece krem sürdüyseniz + > İlaç ile kaydedin.' : ''));
+          alert('Çiş veya kaka seçin.');
           return;
         }
         if (k === 'Ateş' && $('ates').value === '') { alert('Lütfen ateş değerini girin.'); return; }
@@ -4647,7 +4626,6 @@
           olayZamani: $('olayTarih').value + 'T' + saat,
           kayitTuru: isBez || isBeslenme ? k : 'Diğer',
           bezDurumu: isBez ? bezDurumu : '',
-          pisikKremi: isBez && state.krem ? 'Evet' : 'Hayır',
           yildiz: isBez && !!state.yildiz,
           feedItems: feedItems,
           neOldu: finalNeOldu,
@@ -4793,7 +4771,6 @@
         if (k === 'Bez') {
           setChipValue('cis', /çiş/i.test(p.bezDurumu) ? '1' : '');
           setChipValue('kaka', /kaka/i.test(p.bezDurumu) ? '1' : '');
-          setChipValue('krem', p.pisikKremi === 'Evet' ? '1' : '');
           setChipValue('yildiz', p.yildiz ? '1' : '');
           if (p.photoBase64) {
             state.photoBase64 = p.photoBase64; state.photoName = 'bez.jpg';

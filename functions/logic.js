@@ -109,15 +109,7 @@ export function buildMed(data) {
   }
   const startDate = String(data.startDate || '');
   if (mode !== 'need' && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) throw new Error('Başlangıç günü seçilmeli.');
-  const med = { name, mode, times, every, startDate: mode === 'need' ? '' : startDate, active: data.active !== false };
-  if (mode === 'diapers') med.cream = data.cream === undefined ? isCreamMed({ name, mode }) : !!data.cream;
-  return med;
-}
-
-/** Bez formundaki "Krem" işareti bu ilacı verilmiş sayar mı? Seçilmemişse (eski tanım) ada bakılır. */
-export function isCreamMed(m) {
-  if (!m || medMode(m) !== 'diapers') return false;
-  return m.cream === undefined ? /krem|crem|pişik|merhem|pomad/i.test(String(m.name)) : !!m.cream;
+  return { name, mode, times, every, startDate: mode === 'need' ? '' : startDate, active: data.active !== false };
 }
 
 function daysBetween(a, b) { return Math.round((parseLocal(b + ' 12:00') - parseLocal(a + ' 12:00')) / DAY_MS); }
@@ -125,21 +117,19 @@ function daysBetween(a, b) { return Math.round((parseLocal(b + ' 12:00') - parse
 /**
  * Bugünkü ilaç dozları (İstanbul günü). meds: buildMed biçiminde, events: [{med, at}] (son ~36 saat),
  * diaperTimes: son ~36 saatin bez kayıt zamanları.
- * creamTimes: krem işaretli bezlerin zamanları (isCreamMed olan ilaçlar için veriliş sayılır).
  * Saatli dozda bir kayıt, doz aralığının en fazla dörtte biri kadar erkense o doza sayılır (günde 1'de 6 saat,
  * günde 2'de 3 saat); daha erkense önceki dozun geç verilişidir. Böylece akşam geç verilen doz ertesi sabahı kapatmaz.
  * state: 'given' | 'upcoming' | 'due' (saatine 30 dk kala – 30 dk sonrası) | 'late'
  * "N bezde 1" dozlarında time boştur; diapers = son verilişten (veya başlangıçtan) beri bez sayısı.
  */
-export function medDoses(meds, events, nowMs, diaperTimes, creamTimes) {
+export function medDoses(meds, events, nowMs, diaperTimes) {
   const day = fmt(nowMs, 'yyyy-MM-dd');
   const out = [];
   (meds || []).forEach((m) => {
     if (!m || m.active === false || !m.name) return;
     const mode = medMode(m);
     if (mode === 'need' || (m.startDate && m.startDate > day)) return;
-    const given = (events || []).filter((e) => e.med === m.name).map((e) => Number(e.at))
-      .concat(isCreamMed(m) ? creamTimes || [] : []);
+    const given = (events || []).filter((e) => e.med === m.name).map((e) => Number(e.at));
     if (mode === 'diapers') {
       // shortcut: yalnız son 36 saat görülür; son veriliş daha eskiyse sayım 36 saatten başlar
       const since = Math.max(given.length ? Math.max(...given) : 0, m.startDate ? parseLocal(m.startDate + ' 00:00') : 0);
@@ -383,22 +373,13 @@ export function computeStatus(recs, nowMs = Date.now()) {
   const res = {
     lastFeedTime: '', feedAgo: '', lastBreast: '', nextBreast: '',
     tailSide: '', tailMinutes: 0, nextRemaining: 0, minBreastMin: MIN_BREAST_MIN,
-    nextFeedTs: 0, nextFeedTime: '', lastFeedTs: 0, medEvents: [], diaperTimes: [], creamTimes: [],
-    lastDiaperTs: 0, lastDiaperTime: '', lastDiaper: '', today: null
+    nextFeedTs: 0, nextFeedTime: '', lastFeedTs: 0, medEvents: [], diaperTimes: [], today: null
   };
   const rows = recs.filter((r) => r && r.eventAt).slice().sort((a, b) => b.eventAt - a.eventAt);
   // İlaç planı için son 36 saatte verilen ilaçlar (dozlar istemcide medDoses ile hesaplanır)
   res.medEvents = rows.filter((r) => r.type === 'Diğer' && r.med && r.eventAt > nowMs - 1.5 * DAY_MS)
     .map((r) => ({ med: String(r.med), at: r.eventAt }));
-  const diapers = rows.filter((r) => r.type === 'Bez' && r.eventAt > nowMs - 1.5 * DAY_MS);
-  res.diaperTimes = diapers.map((r) => r.eventAt);
-  res.creamTimes = diapers.filter((r) => r.cream === 'Evet').map((r) => r.eventAt);
-  const lastBez = rows.find((r) => r.type === 'Bez');
-  if (lastBez) {
-    res.lastDiaperTs = lastBez.eventAt;
-    res.lastDiaperTime = fmt(lastBez.eventAt, 'HH:mm');
-    res.lastDiaper = String(lastBez.diaperStatus || '') + (lastBez.cream === 'Evet' ? ' · krem' : '');
-  }
+  res.diaperTimes = rows.filter((r) => r.type === 'Bez' && r.eventAt > nowMs - 1.5 * DAY_MS).map((r) => r.eventAt);
   // Ana sayfadaki "Bugün" şeridi. Dün de alınır: gece yarısını geçen beslenmenin bugüne düşen kalemi görünsün
   const today = fmt(nowMs, 'yyyy-MM-dd');
   const rep = buildReport(rows, fmt(nowMs - DAY_MS, 'yyyy-MM-dd'), today);

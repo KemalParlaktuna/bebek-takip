@@ -1,4 +1,7 @@
 node_modules/
+dist/
+.firebase/
+gha-creds-*.json
 functions/.env
 functions/.env.*
 *.log

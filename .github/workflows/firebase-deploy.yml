@@ -1,4 +1,4 @@
-# Sunucu tarafını (Cloud Functions, Firestore kuralları ve dizinleri) otomatik yükler.
+# Sunucu tarafını (Cloud Functions, Firestore kuralları ve dizinleri) ve web sitesini (Firebase Hosting) otomatik yükler.
 # Gerekli GitHub gizli bilgileri (Settings > Secrets and variables > Actions):
 #   FIREBASE_SA : yükleme için hizmet hesabı anahtarı (JSON)
 #   APP_CONFIG  : izinli e-postalar ve Sheets ayarları (JSON) — depoda durmaz
@@ -13,6 +13,13 @@ on:
       - 'firestore.indexes.json'
       - 'firebase.json'
       - '.github/workflows/firebase-deploy.yml'
+      - 'package.json'
+      - '*.html'
+      - 'config.js'
+      - 'firebase-app.js'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - '*.png'
   workflow_dispatch:
 
 concurrency:
@@ -70,8 +77,13 @@ jobs:
           gcloud services enable firestore.googleapis.com cloudfunctions.googleapis.com cloudbuild.googleapis.com \
             artifactregistry.googleapis.com run.googleapis.com eventarc.googleapis.com cloudscheduler.googleapis.com \
             pubsub.googleapis.com sheets.googleapis.com drive.googleapis.com fcm.googleapis.com \
-            firebaserules.googleapis.com --project bebek-takip-bildirim
+            firebaserules.googleapis.com firebasehosting.googleapis.com --project bebek-takip-bildirim
 
       - name: Deploy
         if: env.HAS_SECRETS == 'true'
         run: npx -y firebase-tools@15 deploy --only functions,firestore --project bebek-takip-bildirim --non-interactive --force
+
+      # Ayrı adım: site yüklemesi takılırsa sunucu yüklemesi etkilenmez. Sadece dist/ yayınlanır (package.json build:site)
+      - name: Deploy site
+        if: env.HAS_SECRETS == 'true'
+        run: npx -y firebase-tools@15 deploy --only hosting --project bebek-takip-bildirim --non-interactive

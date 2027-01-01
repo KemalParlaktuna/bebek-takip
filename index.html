@@ -3302,11 +3302,12 @@
         var ed = state.ed, n = state.feedItems.length, show = !n || ed.open, meme = ed.kind === 'meme', side = edSide();
         $('feedEditor').classList.toggle('hidden', !show);
         $('btnFeedAdd').classList.toggle('hidden', n ? ed.open : !edFilled());
-        $('edTitle').textContent = ed.idx >= 0 ? (ed.idx + 1) + '. kalemi düzenle' : n ? 'Başlangıç' : '';
+        var running = ed.idx >= 0 && state.feedItems[ed.idx].running;
+        $('edTitle').textContent = running ? runningQuestion(state.feedItems[ed.idx]) : ed.idx >= 0 ? (ed.idx + 1) + '. kalemi düzenle' : n ? 'Başlangıç' : '';
         $('btnEdTime').classList.toggle('hidden', edIsFirst());
         $('btnEdTime').textContent = pad2(ed.h) + ':' + pad2(ed.m);
         $('edActions').classList.toggle('hidden', !n);
-        $('btnEdOk').textContent = ed.idx >= 0 ? 'Güncelle' : 'Ekle';
+        $('btnEdOk').textContent = running ? 'Tamam' : ed.idx >= 0 ? 'Güncelle' : 'Ekle';
         $('edMeme').classList.toggle('hidden', !meme);
         $('edMlBox').classList.toggle('hidden', meme);
         var mark = function(sel, attr, val) {
@@ -3447,22 +3448,34 @@
         saveDraftNow();
       }
 
-      // Süren emzirmeyi bitirir. 120 dk'yı aştıysa süre tahmin edilmez, elle sorulur (false döner).
+      // Süren emzirmeyi bitirir. Uzun sürdüyse "Bıraktı"ya basmak unutulmuş olabilir: yazmadan önce süreyi sorar (false döner).
+      // 120 dk'ya kadar geçen süre hazır gelir, aşarsa boş.
+      var LONG_FEED_MIN = 30;
       function stopRunning() {
         var it = runningItem();
         if (!it) return true;
         var d = minutesSince(it.hour, it.minute);
-        if (d > 120) {
-          editFeed(state.feedItems.indexOf(it));
-          alert('Emzirme ' + durText(d) + ' önce başlamış görünüyor; süre en fazla 120 dk olabilir. Süreyi elle girin.');
-          return false;
-        }
+        if (d > LONG_FEED_MIN) { fixRunning(d <= 120 ? d : ''); showToast('Süreyi kontrol edin'); return false; }
         it.sure = d;
         delete it.running;
         if (state.ed.idx >= 0) resetEditor();
         renderFeedItems();
         saveDraftNow();
         return true;
+      }
+
+      // "Daha önce bıraktı": gerçek süre elle girilir
+      function fixRunning(minutes) {
+        editFeed(state.feedItems.indexOf(runningItem()));
+        $('edSure').value = minutes;
+        renderEditor();
+        $('feedEditor').scrollIntoView({ block: 'center' });
+      }
+
+      function runningQuestion(it) {
+        var d = minutesSince(it.hour, it.minute), t = it.meme + ' meme ' + durText(d) + ' önce başladı. ';
+        return d > 120 ? t + 'Süre en fazla 120 dk olabilir, kaç dakika emdiğini girin.'
+          : d > LONG_FEED_MIN ? t + 'Daha önce bıraktıysa süreyi düzeltin.' : it.meme + ' meme kaç dakika emildi?';
       }
 
       function switchSide() {
@@ -3479,7 +3492,8 @@
           '<strong data-run-min>' + durText(minutesSince(it.hour, it.minute)) + '</strong><div class="run-actions">' +
           '<button type="button" class="stop" data-run-stop>Bıraktı</button>' +
           (home ? '<button type="button" data-newtype="Beslenme">Formu aç</button>'
-                : '<button type="button" data-run-switch>' + (it.meme === 'Sol' ? 'Sağ' : 'Sol') + '’a geç</button>') + '</div></div>';
+                : '<button type="button" data-run-switch>' + (it.meme === 'Sol' ? 'Sağ' : 'Sol') + '’a geç</button>') + '</div>' +
+          (home ? '' : '<button type="button" class="plan-toggle" data-run-fix>Daha önce bıraktı</button>') + '</div>';
       }
 
       function tickRunning() {
@@ -4021,7 +4035,8 @@
           if (target.hasAttribute('data-inbox')) { readInbox([target.getAttribute('data-inbox')]); return; }
           if (target.id === 'btnReadAll') { readInbox(inbox.map(function(n) { return n.id; })); return; }
           if (target.id === 'btnFeedStart') { startFeed(); return; }
-          if (target.hasAttribute('data-run-stop')) { stopRunning(); if (currentTab !== 'new') openNewRecord('Beslenme'); return; }
+          if (target.hasAttribute('data-run-stop')) { if (currentTab !== 'new') openNewRecord('Beslenme'); stopRunning(); return; }
+          if (target.hasAttribute('data-run-fix')) { fixRunning(''); return; }
           if (target.hasAttribute('data-run-switch')) { switchSide(); return; }
           if (target.id === 'btnFilter') { openFilter(); return; }
           if (target.id === 'btnFilterClear') { applyFilter({ kind: 'ALL' }); return; }

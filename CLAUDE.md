@@ -68,7 +68,7 @@ Arayüzü denemek için gerçek Firebase yerine sahte bir `firebase-app.js` (ayn
 yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 
 ## Özellikler (unutulmasın)
-- Gezinme (Aralık 2026, Fireball Antrenman tasarımı): alt menü Ana sayfa / Geçmiş / (+ ortada, öne taşan) / Rapor / İlaçlar;
+- Gezinme (Aralık 2026, Fireball Antrenman tasarımı): alt menü Ana sayfa / Geçmiş / (+ ortada, öne taşan) / Rapor / İlaçlar, simge altında kısa adla;
   sağ üstte zil (okunmamış bildirimler, rozetli; dokununca okunur/silinir, "Hepsini okundu say") ve dişli (bu cihazda bildirim,
   beslenme hatırlatma süresi, tema açık/koyu/cihaz, çıkış, `?admin=1` ile yönetici). Ana sekmelerde mavi kapak:
   ana sayfada Google adı + fotoğraf ("Hoş geldin"), dokununca Profil (emzirme Sol/Sağ toplamları: bugün, son 7 gün — sadece annenin profilinde, ilk adı "Ekin" ile eşlenir). Sekmeler arası kaydırma yok.

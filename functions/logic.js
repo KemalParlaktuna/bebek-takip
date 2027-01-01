@@ -383,7 +383,8 @@ export function computeStatus(recs, nowMs = Date.now()) {
   const res = {
     lastFeedTime: '', feedAgo: '', lastBreast: '', nextBreast: '',
     tailSide: '', tailMinutes: 0, nextRemaining: 0, minBreastMin: MIN_BREAST_MIN,
-    nextFeedTs: 0, nextFeedTime: '', lastFeedTs: 0, medEvents: [], diaperTimes: [], creamTimes: []
+    nextFeedTs: 0, nextFeedTime: '', lastFeedTs: 0, medEvents: [], diaperTimes: [], creamTimes: [],
+    lastDiaperTs: 0, lastDiaperTime: '', lastDiaper: '', today: null
   };
   const rows = recs.filter((r) => r && r.eventAt).slice().sort((a, b) => b.eventAt - a.eventAt);
   // İlaç planı için son 36 saatte verilen ilaçlar (dozlar istemcide medDoses ile hesaplanır)
@@ -392,6 +393,17 @@ export function computeStatus(recs, nowMs = Date.now()) {
   const diapers = rows.filter((r) => r.type === 'Bez' && r.eventAt > nowMs - 1.5 * DAY_MS);
   res.diaperTimes = diapers.map((r) => r.eventAt);
   res.creamTimes = diapers.filter((r) => r.cream === 'Evet').map((r) => r.eventAt);
+  const lastBez = rows.find((r) => r.type === 'Bez');
+  if (lastBez) {
+    res.lastDiaperTs = lastBez.eventAt;
+    res.lastDiaperTime = fmt(lastBez.eventAt, 'HH:mm');
+    res.lastDiaper = String(lastBez.diaperStatus || '') + (lastBez.cream === 'Evet' ? ' · krem' : '');
+  }
+  // Ana sayfadaki "Bugün" şeridi. Dün de alınır: gece yarısını geçen beslenmenin bugüne düşen kalemi görünsün
+  const today = fmt(nowMs, 'yyyy-MM-dd');
+  const rep = buildReport(rows, fmt(nowMs - DAY_MS, 'yyyy-MM-dd'), today);
+  const day = rep.days[rep.days.length - 1];
+  res.today = { iso: today, feeds: day.feeds, wet: day.wet, dirty: day.dirty, timeline: rep.timeline.filter((e) => e.day === today) };
   let feedDone = false, breastDone = false;
   for (let i = 0; i < rows.length && !(feedDone && breastDone); i++) {
     const r = rows[i];

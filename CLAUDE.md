@@ -92,6 +92,8 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 - Kaydet'te `checkRecord` (logic.js `buildRecord`) sunucu kurallarını önceden dener; yine de gönderilemeyen kayıt "Düzelt" ile formda açılır.
 - Elle seçilen saat kendi türünün taslağında kalır (`draftTimes`), başka kayda geçmez.
 - Geçmiş canlı yenilenince kaydırma korunur; sadece sayfa/filtre/sıralama değişince başa döner (`loadHistory(true)`).
+- Ana sayfa: Son Beslenme ve Son Bez kutuları yan yana; "Bugün" şeridi (`renderDayStrip`, veri `computeStatus().today`) 24 saatte beslenme, kaka, çiş.
+  İlaçta "Verdim" o anki saatle hemen kaydeder (`giveMed`), 8 sn "Geri al" görünür (`undoRecord`); kuyruktaki verişler de verilmiş sayılır.
 - Bildirim: sadece beslenme hatırlatması (bez bildirimi kaldırıldı).
 - Telefonda sayı girişi uygulamanın kendi tuş takımıyla (sistem klavyesi açılmaz); tarih GG/AA/YYYY.
 - Yarım kalan form taslağı telefonda saklanır (12 saat, `bebek_taslak_v2`); kayıt gönderimi kuyrukla arka planda (internetsiz de çalışır).

@@ -1049,6 +1049,7 @@
     .run-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .run-actions button { min-height: 48px; border-radius: 12px; border: 1.5px solid var(--primary); background: var(--card); color: var(--tint-fg); font-size: 15px; font-weight: 700; cursor: pointer; }
     .run-actions button.stop { background: var(--primary); color: #fff; }
+    .run-links { display: flex; gap: 8px; margin: 4px 0 -8px; }
     .plan-toggle { display: block; width: 100%; min-height: 44px; border: 0; background: none; color: var(--primary); font-size: 14px; font-weight: 700; cursor: pointer; }
 
     /* ---- Bez: tek dokunuşla işaretlenen haplar ---- */
@@ -3486,6 +3487,23 @@
         startFeed();
       }
 
+      // Yanlışlıkla başlatılan emzirme: sadece süren kalem silinir, önceki kalemler taslakta kalır
+      function cancelRunning() {
+        var it = runningItem(), cur = state.kayitTuru, other = cur && cur !== 'Beslenme';
+        if (!it || !confirm(it.meme + ' memede ' + it.startTime + ' başlayan emzirme silinsin mi? Kaydedilmeyecek.')) return;
+        if (other) stashTime(cur);   // ana sayfada, arkada başka türün taslağı varken: onun saati değişmesin
+        removeFeedItem(state.feedItems.indexOf(it));
+        if (!state.feedItems.length) { delete state.draftTimes.Beslenme; setNow(); renderEditor(); }   // yeni başlangıç eski saati almasın
+        if (other) restoreTime(cur);
+        if (currentTab === 'new') saveDraftNow();
+        else {
+          if (!typeHasDraft('Beslenme')) clearTypeFields('Beslenme');
+          leaveForm();
+          renderDrafts();
+        }
+        showToast('Emzirme silindi');
+      }
+
       // home: ana sayfadaki kart formu açar, formdaki kart öbür memeye geçer
       function runCardHtml(it, home) {
         return '<div class="run-card"><small>🤱 ' + it.meme + ' meme · başlangıç ' + esc(it.startTime) + '</small>' +
@@ -3493,7 +3511,8 @@
           '<button type="button" class="stop" data-run-stop>Bıraktı</button>' +
           (home ? '<button type="button" data-newtype="Beslenme">Formu aç</button>'
                 : '<button type="button" data-run-switch>' + (it.meme === 'Sol' ? 'Sağ' : 'Sol') + '’a geç</button>') + '</div>' +
-          (home ? '' : '<button type="button" class="plan-toggle" data-run-fix>Daha önce bıraktı</button>') + '</div>';
+          '<div class="run-links">' + (home ? '' : '<button type="button" class="plan-toggle" data-run-fix>Daha önce bıraktı</button>') +
+          '<button type="button" class="plan-toggle" data-run-del>Yanlış başladı, sil</button></div></div>';
       }
 
       function tickRunning() {
@@ -4037,6 +4056,7 @@
           if (target.id === 'btnFeedStart') { startFeed(); return; }
           if (target.hasAttribute('data-run-stop')) { if (currentTab !== 'new') openNewRecord('Beslenme'); stopRunning(); return; }
           if (target.hasAttribute('data-run-fix')) { fixRunning(''); return; }
+          if (target.hasAttribute('data-run-del')) { cancelRunning(); return; }
           if (target.hasAttribute('data-run-switch')) { switchSide(); return; }
           if (target.id === 'btnFilter') { openFilter(); return; }
           if (target.id === 'btnFilterClear') { applyFilter({ kind: 'ALL' }); return; }

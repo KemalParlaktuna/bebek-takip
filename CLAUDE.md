@@ -76,8 +76,8 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
   `type: 'Diğer'` + `event` ('İlaç/damla verildi', 'Kusma', 'Ateş ölçüldü', 'Doktor ziyareti', 'Diğer: …'); `logic.js` `kindOf()` eşler.
 - Formu dolduran seçilmez: giriş yapan kişinin `allowed` listesindeki adı.
 - Bez (Ocak 2027): aile artık her bezi değil, yalnızca beklenmedik olanları kaydediyor. Formda Çiş / Kaka (en az biri zorunlu);
-  yıldız, krem, fotoğraf, not isteğe bağlı. "Kuru" artık sorulmuyor (eski kayıtlar durur). Bu yüzden `SPARSE_DIAPERS_FROM`'dan beri
-  raporda günlük ortalama yerine toplam ve açıklama, ana sayfa şeridinde bez satırı yalnızca kayıt varsa görünür.
+  yıldız, fotoğraf, not isteğe bağlı. Krem bezde sorulmuyor, İlaç olarak kaydedilir (eski kayıtlarda `cream` durur). "Kuru" artık sorulmuyor (eski kayıtlar durur). Bu yüzden
+  raporda günlük ortalama yerine toplam ve açıklama (`SPARSE_DIAPERS_FROM`), ana sayfa şeridinde bez satırı yalnızca kayıt varsa görünür.
   Geçmiş'te ★ düğmesi yıldızlıları tek dokunuşla süzer.
   Kaka rengi/miktarı/kıvamı ve pişik artık sorulmuyor
   (eski kayıtlarda duruyor, düzenlemede korunur). `starred` her kayıtta olabilir; detay penceresinden yıldızlanır (`setStar`).
@@ -92,12 +92,11 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
   Ana sayfada sayaç kartı görünür (sadece bu telefonda). 30 dk'yı aşarsa bitirirken süre sorulur (geçen süre hazır, 120 dk üstünde boş); "Daha önce bıraktı" ile her an düzeltilir. "Yanlış başladı, sil" (ana sayfada da) sadece süren kalemi siler. Süre ve ml boş gelir: ölçülmemiş değer kaydedilmez.
 - İlaç planı: gerektiğinde / günde X kez / X günde 1 / X bezde 1; sayı, başlangıç günü ve saat kullanıcıdan.
   Bezle takip edilenler (ör. pişik kremi) ana sayfada ayrı şeritte "son verilişten beri X bez".
-  Bezdeki "Krem" işareti, ilacın `cream` seçeneği açıksa veriliş sayılır (`isCreamMed`; eski tanımda ada bakılır).
   Saatli dozda kayıt, doz aralığının en fazla dörtte biri kadar erkense o doza, değilse önceki doza (geç veriliş) sayılır.
 - Kaydet'te `checkRecord` (logic.js `buildRecord`) sunucu kurallarını önceden dener; yine de gönderilemeyen kayıt "Düzelt" ile formda açılır.
 - Elle seçilen saat kendi türünün taslağında kalır (`draftTimes`), başka kayda geçmez.
 - Geçmiş canlı yenilenince kaydırma korunur; sadece sayfa/filtre/sıralama değişince başa döner (`loadHistory(true)`).
-- Ana sayfa: Son Beslenme ve Son Bez kutuları yan yana; "Bugün" şeridi (`renderDayStrip`, veri `computeStatus().today`) 24 saatte beslenme, kaka, çiş.
+- Ana sayfa: Son Beslenme kutusu (son bez kutusu yok: bezler seyrek kaydediliyor); "Bugün" şeridi (`renderDayStrip`, veri `computeStatus().today`) 24 saatte beslenme, kaka, çiş.
   İlaçta "Verdim" o anki saatle hemen kaydeder (`giveMed`), 8 sn "Geri al" görünür (`undoRecord`); kuyruktaki verişler de verilmiş sayılır.
 - Bildirim: sadece beslenme hatırlatması (bez bildirimi kaldırıldı).
 - Telefonda sayı girişi uygulamanın kendi tuş takımıyla (sistem klavyesi açılmaz); tarih GG/AA/YYYY.

@@ -58,19 +58,18 @@ test('Günlük ilaç dozları', () => {
   assert.deepEqual(st.medEvents, [{ med: 'D', at: at('2026-11-16 08:40') }]);
 });
 
-test('Ana sayfa: son bez ve bugünün şeridi', () => {
+test('Ana sayfa: bugünün şeridi', () => {
   const now = at('2026-11-16 12:00');
   const st = L.computeStatus([
     { type: 'Bez', wet: 1, dirty: 0, diaperStatus: 'Sadece çiş', eventAt: at('2026-11-15 22:00') },
     { type: 'Beslenme', eventAt: at('2026-11-15 23:50'), items: [{ kind: 'meme', meme: 'Sol', sure: 15, startTime: '23:50' }, { kind: 'meme', meme: 'Sağ', sure: 10, startTime: '00:10' }] },
     { type: 'Beslenme', eventAt: at('2026-11-16 08:00'), items: [{ kind: 'mama', ml: 60, startTime: '08:00' }] },
-    { type: 'Bez', wet: 1, dirty: 1, diaperStatus: 'Çiş + kaka', cream: 'Evet', eventAt: at('2026-11-16 08:30') }
+    { type: 'Bez', wet: 1, dirty: 1, diaperStatus: 'Çiş + kaka', eventAt: at('2026-11-16 08:30') }
   ], now);
-  assert.deepEqual([st.lastDiaperTime, st.lastDiaper], ['08:30', 'Çiş + kaka · krem']);
   assert.deepEqual([st.today.iso, st.today.feeds, st.today.wet, st.today.dirty], ['2026-11-16', 1, 1, 1]);
   assert.deepEqual(st.today.timeline.map((e) => [e.m, e.t]), [[10, 'meme'], [480, 'bottle'], [510, 'both']], 'gece yarısından sonraki kalem bugünde');
   const empty = L.computeStatus([], now);
-  assert.deepEqual([empty.lastDiaperTs, empty.today.feeds], [0, 0]);
+  assert.equal(empty.today.feeds, 0);
 });
 
 test('Esnek ilaç planı: N günde 1, N bezde 1, başlangıç günü', () => {
@@ -87,20 +86,6 @@ test('Esnek ilaç planı: N günde 1, N bezde 1, başlangıç günü', () => {
   d = L.medDoses([k], [ev('K', '2026-11-18 07:00')], now, bez);
   assert.deepEqual([d[0].diapers, d[0].state], [3, 'late']);
   assert.equal(L.computeStatus([{ type: 'Bez', eventAt: at('2026-11-18 08:00') }], now).diaperTimes.length, 1);
-});
-
-test('Bezdeki krem işareti krem takibine sayılır', () => {
-  const k = L.buildMed({ name: 'Pişik kremi', mode: 'diapers', every: 3, startDate: '2026-11-01' });
-  assert.equal(k.cream, true, 'adından anlaşılır');
-  assert.equal(L.buildMed({ name: 'Damla', mode: 'diapers', every: 3, startDate: '2026-11-01' }).cream, false);
-  assert.equal(L.isCreamMed({ name: 'Bepanthen', mode: 'diapers', cream: true }), true, 'elle seçilir');
-  assert.equal(L.isCreamMed({ name: 'Krem', mode: 'daily', times: ['09:00'] }), false);
-  const st = L.computeStatus([{ type: 'Bez', cream: 'Hayır', eventAt: at('2026-11-16 08:00') }, { type: 'Bez', cream: 'Evet', eventAt: at('2026-11-16 10:00') },
-    { type: 'Bez', cream: 'Hayır', eventAt: at('2026-11-16 12:00') }], now);
-  const [d] = L.medDoses([k], [], now, st.diaperTimes, st.creamTimes);
-  assert.deepEqual([d.diapers, d.givenTime], [1, '10:00']);
-  const [o] = L.medDoses([{ ...k, name: 'Damla', cream: false }], [], now, st.diaperTimes, st.creamTimes);
-  assert.equal(o.diapers, 3, 'krem olmayan ilaç etkilenmez');
 });
 
 const feed = (id, time, items, extra = {}) => L.buildRecord({ id, kayitTuru: 'Beslenme', dolduran: 'Kemal', olayZamani: time, feedItems: items, ...extra }, null, 'k@x', now);

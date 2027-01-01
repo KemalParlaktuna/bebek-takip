@@ -1049,6 +1049,9 @@
     .run-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .run-actions button { min-height: 48px; border-radius: 12px; border: 1.5px solid var(--primary); background: var(--card); color: var(--tint-fg); font-size: 15px; font-weight: 700; cursor: pointer; }
     .run-actions button.stop { background: var(--primary); color: #fff; }
+    .run-actions button.wide { grid-column: 1 / -1; }
+    .run-card.paused { border-style: dashed; }
+    .run-card .run-break { margin: -8px 0 12px; }
     .run-links { display: flex; gap: 8px; margin: 4px 0 -8px; }
     .plan-toggle { display: block; width: 100%; min-height: 44px; border: 0; background: none; color: var(--primary); font-size: 14px; font-weight: 700; cursor: pointer; }
 
@@ -3413,7 +3416,7 @@
         if (!state.feedItems.length && !commitEditor()) return;
         resetEditor();
         var prev = state.feedItems[state.feedItems.length - 1];
-        var end = prev.hour * 60 + prev.minute + (prev.kind === 'meme' ? prev.sure : 0);
+        var end = prev.hour * 60 + prev.minute + (prev.kind === 'meme' ? prev.sure + Math.round((prev.pausedMs || 0) / 60000) : 0);
         state.ed.open = true;
         state.ed.h = Math.floor(end / 60) % 24; state.ed.m = end % 60;
         renderEditor();
@@ -3430,7 +3433,7 @@
         if (ed.kind === 'meme') {
           v = parseInt($('edSure').value, 10);
           item.meme = edSide();
-          if (isNaN(v) && old && old.running) { item.sure = 0; item.running = true; }
+          if (isNaN(v) && old && old.running) { item.sure = 0; item.running = true; item.pausedAt = old.pausedAt; item.pausedMs = old.pausedMs; }
           else if (isNaN(v)) { alert('Süreyi girin ya da "başladı" düğmesine dokunun.'); return false; }
           else if (v < 1 || v > 120) { alert('Süre 1–120 dk arasında olmalı.'); return false; }
           else item.sure = v;
@@ -3477,15 +3480,33 @@
       function stopRunning() {
         var it = runningItem();
         if (!it) return true;
-        var d = minutesSince(it.hour, it.minute);
+        var d = fedMinutes(it);
         if (d > LONG_FEED_MIN) { fixRunning(d <= 120 ? d : ''); showToast('Süreyi kontrol edin'); return false; }
         it.sure = d;
         delete it.running;
+        delete it.pausedAt;
         if (state.ed.idx >= 0) resetEditor();
         renderFeedItems();
         saveDraftNow();
         return true;
       }
+
+      // Ara ver / devam et: aynı kalem sürer, ara süreye sayılmaz. pausedAt: süren aranın başı, pausedMs: biten araların toplamı
+      function togglePause() {
+        var it = runningItem();
+        if (!it) return;
+        if (it.pausedAt) { it.pausedMs = (it.pausedMs || 0) + Date.now() - it.pausedAt; delete it.pausedAt; }
+        else it.pausedAt = Date.now();
+        renderFeedItems();
+        renderDrafts();
+        saveDraftNow();
+      }
+
+      // Başlangıçtan beri emilen dakika, aralar hariç
+      function fedMinutes(it) {
+        return Math.max(1, minutesSince(it.hour, it.minute, it.pausedAt) - Math.round((it.pausedMs || 0) / 60000));
+      }
+      function breakText(it) { return '⏸ Ara verildi · ' + durText(Math.floor((Date.now() - it.pausedAt) / 60000)); }
 
       // "Daha önce bıraktı": gerçek süre elle girilir
       function fixRunning(minutes) {
@@ -3496,7 +3517,7 @@
       }
 
       function runningQuestion(it) {
-        var d = minutesSince(it.hour, it.minute), t = it.meme + ' meme ' + durText(d) + ' önce başladı. ';
+        var d = fedMinutes(it), t = it.meme + ' meme ' + durText(d) + (it.pausedAt || it.pausedMs ? ' emildi (aralar hariç). ' : ' önce başladı. ');
         return d > 120 ? t + 'Süre en fazla 120 dk olabilir, kaç dakika emdiğini girin.'
           : d > LONG_FEED_MIN ? t + 'Daha önce bıraktıysa süreyi düzeltin.' : it.meme + ' meme kaç dakika emildi?';
       }
@@ -3528,25 +3549,28 @@
 
       // home: ana sayfadaki kart formu açar, formdaki kart öbür memeye geçer
       function runCardHtml(it, home) {
-        return '<div class="run-card"><small>🤱 ' + it.meme + ' meme · başlangıç ' + esc(it.startTime) + '</small>' +
-          '<strong data-run-min>' + durText(minutesSince(it.hour, it.minute)) + '</strong><div class="run-actions">' +
-          '<button type="button" class="stop" data-run-stop>Bıraktı</button>' +
-          (home ? '<button type="button" data-newtype="Beslenme">Formu aç</button>'
-                : '<button type="button" data-run-switch>' + (it.meme === 'Sol' ? 'Sağ' : 'Sol') + '’a geç</button>') + '</div>' +
-          '<div class="run-links">' + (home ? '' : '<button type="button" class="plan-toggle" data-run-fix>Daha önce bıraktı</button>') +
+        var paused = !!it.pausedAt;
+        return '<div class="run-card' + (paused ? ' paused' : '') + '"><small>🤱 ' + it.meme + ' meme · başlangıç ' + esc(it.startTime) + '</small>' +
+          '<strong data-run-min>' + durText(fedMinutes(it)) + '</strong>' +
+          (paused ? '<small class="run-break" data-run-break>' + breakText(it) + '</small>' : '') + '<div class="run-actions">' +
+          '<button type="button"' + (paused ? ' class="stop"' : '') + ' data-run-pause>' + (paused ? '▶ Devam et' : '⏸ Ara ver') + '</button>' +
+          '<button type="button"' + (paused ? '' : ' class="stop"') + ' data-run-stop>Bıraktı</button>' +
+          (home ? '' : '<button type="button" class="wide" data-run-switch>' + (it.meme === 'Sol' ? 'Sağ' : 'Sol') + '’a geç</button>') + '</div>' +
+          '<div class="run-links">' + (home ? '<button type="button" class="plan-toggle" data-newtype="Beslenme">Formu aç</button>' : '<button type="button" class="plan-toggle" data-run-fix>Daha önce bıraktı</button>') +
           '<button type="button" class="plan-toggle" data-run-del>Yanlış başladı, sil</button></div></div>';
       }
 
       function tickRunning() {
         var it = runningItem();
         if (!it) return;
-        Array.prototype.forEach.call(document.querySelectorAll('[data-run-min]'), function(el) { el.textContent = durText(minutesSince(it.hour, it.minute)); });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-run-min]'), function(el) { el.textContent = durText(fedMinutes(it)); });
+        if (it.pausedAt) Array.prototype.forEach.call(document.querySelectorAll('[data-run-break]'), function(el) { el.textContent = breakText(it); });
       }
       setInterval(tickRunning, 10000);
 
-      // Başlangıçtan şu ana kadar geçen dakika
-      function minutesSince(hour, minute) {
-        var now = new Date(), d = (now.getHours() * 60 + now.getMinutes()) - (hour * 60 + minute);
+      // Başlangıçtan şu ana (ya da verilen ana) kadar geçen dakika
+      function minutesSince(hour, minute, until) {
+        var now = until ? new Date(until) : new Date(), d = (now.getHours() * 60 + now.getMinutes()) - (hour * 60 + minute);
         if (d < -60) d += 1440;   // gece yarısını geçti (birkaç dakika ileri seçilen saat geçmiş sayılmaz)
         return Math.max(1, d);
       }
@@ -4155,6 +4179,7 @@
           if (target.id === 'btnFeedStart') { startFeed(); return; }
           if (target.hasAttribute('data-run-stop')) { if (currentTab !== 'new') openNewRecord('Beslenme'); stopRunning(); return; }
           if (target.hasAttribute('data-run-fix')) { fixRunning(''); return; }
+          if (target.hasAttribute('data-run-pause')) { togglePause(); return; }
           if (target.hasAttribute('data-run-del')) { cancelRunning(); return; }
           if (target.hasAttribute('data-run-switch')) { switchSide(); return; }
           if (target.id === 'btnFilter') { openFilter(); return; }

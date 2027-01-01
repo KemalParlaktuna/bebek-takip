@@ -1041,6 +1041,9 @@
     .hist-item.type-bez { background: var(--card); border-left-color: #d97706; }
     .hist-item.type-diger { background: var(--card); }
     .hist-item .star { color: #f59e0b; }
+    /* Gün başlığı kaydırırken üstte kalır: kartlarda yalnızca saat yazıyor */
+    .hist-day { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 -12px; padding: calc(10px + env(safe-area-inset-top)) 14px 8px; background: var(--bg); color: var(--text); font-size: 16px; font-weight: 800; }
+    .hist-day small { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
     .day-strip { grid-column: 1 / -1; background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
     .day-strip .tile-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .day-strip .tile-label b { color: var(--text); }
@@ -1623,7 +1626,7 @@
         hf: { kind: 'ALL' },      // geçmiş süzgeci (logic.js matchRecord biçimi + from/to günleri)
         hfDraft: null,
         sortOrder: 'DESC',
-        pageSize: 20,
+        pageSize: 30,   // bugün ve dün çoğunlukla tek sayfaya sığsın (gün sayıları için)
         currentPage: 1
       };
 
@@ -2420,6 +2423,25 @@
         return null;
       }
 
+      var MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+      var WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+      // "Bugün, 1 Ocak Cuma"; başka yıldaysa yılı da yazar
+      function dayTitle(iso) {
+        var p = iso.split('-').map(Number), today = isoOf(new Date());
+        var text = p[2] + ' ' + MONTHS[p[1] - 1] + (iso.slice(0, 4) === today.slice(0, 4) ? '' : ' ' + p[0]) + ' ' + WEEKDAYS[new Date(p[0], p[1] - 1, p[2]).getDay()];
+        return (iso === today ? 'Bugün, ' : iso === shiftIso(today, -1) ? 'Dün, ' : '') + text;
+      }
+
+      // Günün sayıları yalnızca doğruysa yazılır: süzgeç varken ya da gün öbür sayfaya taşmış olabilirken boş
+      function daySummary(list, iso, res) {
+        var filtered = Object.keys(state.hf).some(function(k) { return k !== 'from' && k !== 'to' && state.hf[k] && state.hf[k] !== 'ALL'; });
+        if (filtered || (res.page > 1 && list[0].isoDate === iso) || (res.page < res.totalPages && list[list.length - 1].isoDate === iso)) return '';
+        function count(kind) { return list.filter(function(r) { return r.isoDate === iso && (r.kind || r.type) === kind; }).length; }
+        var feeds = count('Beslenme'), diapers = count('Bez');
+        return [feeds ? feeds + ' beslenme' : '', diapers ? diapers + ' bez' : ''].filter(Boolean).join(' · ');
+      }
+
       function renderHistoryList(res, toTop) {
         var container = $('historyListContainer');
         var anchor = toTop ? null : historyAnchor();
@@ -2434,8 +2456,15 @@
         }
 
         container.innerHTML = '';
+        var day = '', group = null;
         for (var i = 0; i < list.length; i++) {
           var r = list[i];
+          if (r.isoDate !== day) {
+            day = r.isoDate;
+            group = document.createElement('section');
+            group.innerHTML = '<h3 class="hist-day"><span>' + esc(dayTitle(day)) + '</span><small>' + esc(daySummary(list, day, res)) + '</small></h3>';
+            container.appendChild(group);
+          }
           var kind = r.kind || r.type, K = KINDS[kind] || KINDS['Diğer'];
           var typeClass = kind === 'Beslenme' ? 'type-beslenme' : kind === 'Bez' ? 'type-bez' : 'type-diger';
           var title = kindLabel(kind), summary = [];
@@ -2471,11 +2500,11 @@
           card.setAttribute('data-rec-id', r.id);
           card.innerHTML =
             '<div class="hist-top">' +
-              '<strong>' + esc(r.time) + '</strong><span>' + esc(r.user) + '</span>' +
+              '<strong>' + (kind === 'Doktor' ? '' : esc(r.isoTime)) + '</strong><span>' + esc(r.user) + '</span>' +
             '</div>' +
             '<div class="hist-title"><span aria-label="' + esc(kindLabel(kind)) + '">' + K.icon + '</span> ' + (r.starred ? '<span class="star">★</span> ' : '') + esc(title) + '</div>' +
             (summary.length ? '<div class="hist-detail">' + esc(summary.join(' • ')) + '</div>' : '');
-          container.appendChild(card);
+          group.appendChild(card);
         }
 
         pagBar.classList.remove('hidden');

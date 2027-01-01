@@ -44,8 +44,11 @@ Yaklaşık 7 aile üyesi aynı anda kullanır. Arayüz ve tüm metinler **Türk�
   `index.html` bunları `runApi().withSuccessHandler(..).işlem(..)` ile çağırır. Canlı güncelleme: `onStatus`, `onRecordsChanged`, `watchLock`.
 
 ## Yükleme (deploy)
-- **Ön yüz:** main'e push → GitHub Pages birkaç dakikada yayınlar.
-- **Sunucu:** `functions/**`, `firestore.rules`, `firestore.indexes.json`, `firebase.json` veya workflow değişip main'e
+- **Ön yüz:** main'e push → hem GitHub Pages hem Firebase Hosting (https://bebek-takip-bildirim.web.app) yayınlar.
+  Aile yeni adrese geçince Pages kapatılıp depo private yapılacak. Hosting yalnızca `dist/` klasörünü yayınlar; siteye yeni dosya
+  eklenirse `package.json` `build:site` listesine de ekle. Kökü (`.`) yayınlama: yükleme sırasında kökte `gha-creds-*.json` anahtarı durur.
+  Yeni bir site adresi, OAuth istemcisinin "Authorized JavaScript origins" listesine de eklenmeli.
+- **Sunucu ve Hosting:** `functions/**`, `firestore.rules`, `firestore.indexes.json`, `firebase.json`, ön yüz dosyaları veya workflow değişip main'e
   push edilince `.github/workflows/firebase-deploy.yml` otomatik yükler (önce `functions/test/logic.test.js` çalışır).
   - Gizli bilgiler (GitHub Actions secrets): `FIREBASE_SA` (yükleme hesabı JSON anahtarı), `APP_CONFIG`.
   - Yükleme hesabı `github-deploy@bebek-takip-514718.iam.gserviceaccount.com` **başka projede**; bu yüzden workflow'da
@@ -92,7 +95,7 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 - Doktor raporu: varsayılan aralık son doktor ziyaretinden bugüne (yoksa son 7 gün). Özet kutuları: bez, ıslak, kirli, beslenme
   (ortalama beslenme aralığı kaldırıldı). Günlük tablo, 24 saatlik haftalık zaman çizelgesi (renk girilmemiş kaka kahverengi daire).
 - "Şu an beslenme giriliyor" kilidi Aralık 2026'da kaldırıldı (beslenmeyi tek kişi giriyor).
-- Firebase Hosting + kendi alan adına taşıma konuşuldu, sonraya bırakıldı.
+- Firebase Hosting Ocak 2027'de eklendi; kendi alan adı sonra bağlanacak.
 
 ## Geçmiş
 - Önce Google Apps Script + Sheets ile çalışıyordu (kod sadece Kemal'de, depoda yok). 16 Kasım 2026'da Firestore'a geçildi;

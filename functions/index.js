@@ -20,7 +20,8 @@ setGlobalOptions({ region: 'europe-west3', maxInstances: 2, memory: '256MiB' });
 initializeApp();
 const db = getFirestore();
 
-const APP_URL = 'https://kemalparlaktuna.github.io/bebek-takip/';
+// Göreli adres: bildirime dokununca uygulama o cihazda kurulu olduğu siteden açılır (sw.js openWindow)
+const APP_URL = './';
 
 function config() {
   let c = {};

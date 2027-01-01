@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build:client": "esbuild src/backend.js --bundle --format=esm --minify --legal-comments=none --target=es2020 --outfile=firebase-app.js --banner:js=\"/* Bebek Takip veritabanı katmanı + Firebase JS SDK 13.3.0 (Apache License 2.0) — kaynak: src/backend.js */\"",
+    "build:site": "rm -rf dist && mkdir dist && cp index.html privacy.html config.js firebase-app.js sw.js manifest.webmanifest apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png dist/",
     "test": "node functions/test/logic.test.js"
   },
   "devDependencies": {

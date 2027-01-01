@@ -143,7 +143,10 @@
     .notify-btn.ghost { border-color: var(--border); background: var(--card); color: var(--muted); }
     .notify-label { font-weight: 700; font-size: 15px; margin-top: 16px; }
     [data-ngroup].saving { opacity: .6; pointer-events: none; }
-    .timeline-svg { display: block; min-width: 712px; }
+    .timeline-svg { display: block; }
+    .tl-wide { min-width: 712px; }
+    .tl-phone { display: none; width: 100%; max-width: 520px; height: auto; }
+    @media screen and (max-width: 780px) { .tl-phone { display: block; } .tl-wide { display: none; } }
     .timeline-svg .tl-axis { font-size: 11px; fill: var(--muted); font-family: inherit; }
     .timeline-svg .tl-day { font-size: 13px; font-weight: 700; fill: var(--text); font-family: inherit; }
     .timeline-svg .tl-date { font-size: 11px; fill: var(--muted); font-family: inherit; }
@@ -161,7 +164,7 @@
     @media print {
       .tl-week-title { break-after: avoid; }
       .tl-wrap { break-inside: avoid; }
-      .timeline-svg { min-width: 0; width: 100%; height: auto; }
+      .tl-wide { min-width: 0; width: 100%; height: auto; }
     }
     .events-table td, .events-table th { text-align: left !important; white-space: normal; vertical-align: top; }
     .events-table td:first-child { white-space: nowrap; }
@@ -2098,36 +2101,48 @@
         return out;
       }
 
-      function timelineSvg(days, events) {
-        var LW = 78, W = 624, RH = 62, TOP = 22, H = TOP + days.length * RH + 6;
+      // phone: 24 saatin tamamı telefon ekranına sığan dar çizim; diğeri geniş ekran ve yazdırma için
+      function timelineSvg(days, events, phone) {
+        var LW = phone ? 38 : 78, W = phone ? 290 : 624, TOP = 22, RIGHT = LW + W, H = TOP;
+        // Dar çizimde biberon emzirme çubuğunu örtmesin: çubuk üstte, biberon altta
+        var split = phone && events.some(function(e) { return e.t === 'mama' || e.t === 'sut'; }), FH = split ? 22 : 14;
+        var rows = days.map(function(d) {
+          var ev = events.filter(function(e) { return e.day === d.iso; });
+          // Bezler seyrek kaydediliyor: kayıt olmayan günde boş satır "bez yok" gibi okunurdu
+          var bez = d.iso < SPARSE_DIAPERS_FROM || ev.some(function(e) { return e.t === 'bez'; });
+          var row = { d: d, ev: ev, bez: bez, y: H };
+          H += bez ? FH + 48 : 40;
+          return row;
+        });
+        H += 6;
         var X = function(m) { return LW + Math.max(0, Math.min(1440, m)) / 1440 * W; };
-        var o = '<svg class="timeline-svg" viewBox="0 0 ' + (LW + W + 10) + ' ' + H + '" width="' + (LW + W + 10) + '" height="' + H + '" role="img" aria-label="Günlük beslenme, kaka ve çiş zaman çizelgesi">';
+        var o = '<svg class="timeline-svg ' + (phone ? 'tl-phone' : 'tl-wide') + '" viewBox="0 0 ' + (RIGHT + 10) + ' ' + H + '"' + (phone ? '' : ' width="' + (RIGHT + 10) + '" height="' + H + '"') +
+                ' role="img" aria-label="Günlük beslenme, kaka ve çiş zaman çizelgesi">';
         // saat ızgarası
-        for (var hr = 0; hr <= 24; hr++) {
+        for (var hr = 0; hr <= 24; hr += phone ? 3 : 1) {
           var x = X(hr * 60), major = hr % 3 === 0;
           o += '<line x1="' + x + '" y1="' + (TOP - 4) + '" x2="' + x + '" y2="' + (H - 6) + '" class="' + (major ? 'tl-major' : 'tl-minor') + '" stroke="' + (major ? '#d9d8d4' : '#efeeea') + '" stroke-width="1"/>';
           if (major) o += '<text x="' + x + '" y="12" text-anchor="middle" class="tl-axis">' + pad2(hr) + '</text>';
         }
-        days.forEach(function(d, i) {
-          var y0 = TOP + i * RH, yFeed = y0 + 6, yPoop = y0 + 35, yPee = y0 + 52;
-          var p = d.iso.split('-'), wd = WEEKDAYS[new Date(+p[0], +p[1] - 1, +p[2]).getDay()];
-          if (i > 0) o += '<line x1="0" y1="' + y0 + '" x2="' + (LW + W) + '" y2="' + y0 + '" class="tl-sep" stroke="#e5e4df" stroke-width="1"/>';
-          o += '<text x="4" y="' + (y0 + 18) + '" class="tl-day">' + wd + '</text>';
-          o += '<text x="4" y="' + (y0 + 32) + '" class="tl-date">' + p[2] + '.' + p[1] + '</text>';
-          o += '<text x="' + (LW - 6) + '" y="' + (yPoop + 4) + '" text-anchor="end" class="tl-row">kaka</text>';
-          o += '<text x="' + (LW - 6) + '" y="' + (yPee + 4) + '" text-anchor="end" class="tl-row">çiş</text>';
+        rows.forEach(function(row, i) {
+          var y0 = row.y, yFeed = y0 + 6, yPoop = yFeed + FH + 15, yPee = yPoop + 17;
+          var p = row.d.iso.split('-'), wd = WEEKDAYS[new Date(+p[0], +p[1] - 1, +p[2]).getDay()], left = phone ? 0 : 4;
+          if (i > 0) o += '<line x1="0" y1="' + y0 + '" x2="' + RIGHT + '" y2="' + y0 + '" class="tl-sep" stroke="#e5e4df" stroke-width="1"/>';
+          o += '<text x="' + left + '" y="' + (y0 + (phone ? 16 : 18)) + '" class="tl-day">' + wd + '</text>';
+          o += '<text x="' + left + '" y="' + (y0 + (phone ? 28 : 32)) + '" class="tl-date">' + p[2] + '.' + p[1] + '</text>';
           // şeritler: üstte beslenme, ortada kaka, en altta çiş
-          o += '<rect x="' + LW + '" y="' + yFeed + '" width="' + W + '" height="14" class="tl-band" fill="#f6f6f3" rx="3"/>';
-          o += '<line x1="' + LW + '" y1="' + yPoop + '" x2="' + (LW + W) + '" y2="' + yPoop + '" class="tl-lane" stroke="#f0efeb" stroke-width="1"/>';
-          o += '<line x1="' + LW + '" y1="' + yPee + '" x2="' + (LW + W) + '" y2="' + yPee + '" class="tl-lane" stroke="#f0efeb" stroke-width="1"/>';
-          var dayEv = events.filter(function(e) { return e.day === d.iso; });
-          dayEv.forEach(function(e) {
+          o += '<rect x="' + LW + '" y="' + yFeed + '" width="' + W + '" height="' + FH + '" class="tl-band" fill="#f6f6f3" rx="3"/>';
+          if (row.bez) [[yPoop, 'kaka'], [yPee, 'çiş']].forEach(function(l) {
+            o += '<text x="' + (LW - 6) + '" y="' + (l[0] + 4) + '" text-anchor="end" class="tl-row">' + l[1] + '</text>' +
+                 '<line x1="' + LW + '" y1="' + l[0] + '" x2="' + RIGHT + '" y2="' + l[0] + '" class="tl-lane" stroke="#f0efeb" stroke-width="1"/>';
+          });
+          row.ev.forEach(function(e) {
             var tip = '<title>' + esc(hhmm(e.m) + ' — ' + e.label) + '</title>', cx = X(e.m);
             if (e.t === 'meme') {
               var w = Math.max(3, X(e.m + (e.dur || 0)) - cx);
-              o += '<rect x="' + cx + '" y="' + yFeed + '" width="' + w + '" height="14" rx="2" fill="' + TL.meme.color + '" class="tl-gap" stroke="#fff" stroke-width="1">' + tip + '</rect>';
+              o += '<rect x="' + cx + '" y="' + yFeed + '" width="' + w + '" height="' + (split ? 11 : 14) + '" rx="' + (phone ? 1 : 2) + '" fill="' + TL.meme.color + '"' + (phone ? '' : ' class="tl-gap" stroke="#fff" stroke-width="1"') + '>' + tip + '</rect>';
             } else if (e.t === 'mama' || e.t === 'sut') {
-              o += '<g>' + bottleShape(e.t, cx, yFeed + 7) + tip + '</g>';
+              o += '<g>' + (phone ? '<rect x="' + (cx - 2) + '" y="' + (yFeed + 12) + '" width="5" height="10" rx="1.5" fill="' + TL[e.t].color + '"/>' : bottleShape(e.t, cx, yFeed + 7)) + tip + '</g>';
             } else if (e.t === 'bez') {
               var g = '<rect x="' + (cx - 8) + '" y="' + (yPoop - 10) + '" width="16" height="' + (yPee - yPoop + 20) + '" fill="transparent"/>';
               g += e.dirty ? poopShape(e.amt, poopFill(e.ck), cx, yPoop) : (!e.wet ? crossMark(cx, yPoop) : '');
@@ -2155,11 +2170,11 @@
         if (anyAmt) h += '<div class="tl-legend"><span class="tl-legend-group">Kaka miktarı (şekil):</span>' +
              POOP_AMOUNTS.map(function(a) { return item(poopShape(a[0], '#c9c7c0', 8, 8), 16, a[1]); }).join('') + '</div>';
         if (colorItems.length) h += '<div class="tl-legend"><span class="tl-legend-group">Kaka:</span>' + colorItems.join('') + '</div>';
-        h += '<div class="tl-legend"><span class="tl-legend-group">Çiş:</span>' +
+        if (events.some(function(e) { return e.t === 'bez'; })) h += '<div class="tl-legend"><span class="tl-legend-group">Çiş:</span>' +
              item(tickMark(8, 8), 16, 'Var') + item(crossMark(8, 8), 16, 'Yok') +
              '<span class="tl-legend-group" style="margin-left:6px;">Kuru bez:</span>' +
              '<span class="tl-legend-item">kaka ve çiş satırında ' + '<svg width="16" height="16">' + crossMark(8, 8) + '</svg></span></div>';
-        return h;
+        return h + '<div class="tl-legend">Bez satırı olmayan gün ya da boş yer, bez değişmedi demek değildir: her bez kaydedilmiyor.</div>';
       }
 
       function renderTimelines(rep) {
@@ -2171,7 +2186,7 @@
           if (days.length > 7) {
             h += '<div class="tl-week-title">' + w + '. Hafta: ' + esc(chunk[0].date) + ' – ' + esc(chunk[chunk.length - 1].date) + '</div>';
           }
-          h += '<div class="table-scroll tl-wrap">' + timelineSvg(chunk, events) + '</div>';
+          h += '<div class="table-scroll tl-wrap">' + timelineSvg(chunk, events, true) + timelineSvg(chunk, events) + '</div>';
         }
         return h + timelineLegend(events) + '</div>';
       }
@@ -2424,12 +2439,12 @@
       }
 
       var MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
-      var WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+      var DAY_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
       // "Bugün, 1 Ocak Cuma"; başka yıldaysa yılı da yazar
       function dayTitle(iso) {
         var p = iso.split('-').map(Number), today = isoOf(new Date());
-        var text = p[2] + ' ' + MONTHS[p[1] - 1] + (iso.slice(0, 4) === today.slice(0, 4) ? '' : ' ' + p[0]) + ' ' + WEEKDAYS[new Date(p[0], p[1] - 1, p[2]).getDay()];
+        var text = p[2] + ' ' + MONTHS[p[1] - 1] + (iso.slice(0, 4) === today.slice(0, 4) ? '' : ' ' + p[0]) + ' ' + DAY_NAMES[new Date(p[0], p[1] - 1, p[2]).getDay()];
         return (iso === today ? 'Bugün, ' : iso === shiftIso(today, -1) ? 'Dün, ' : '') + text;
       }
 

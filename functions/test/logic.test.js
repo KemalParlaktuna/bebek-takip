@@ -37,14 +37,22 @@ test('Günlük ilaç dozları', () => {
   let d = L.medDoses(meds, [ev('D', '2026-11-16 08:40')], at('2026-11-16 12:00'));
   assert.deepEqual(d.map((x) => x.name + ' ' + x.time + ' ' + x.state), ['A 08:00 late', 'D 09:00 given', 'A 20:00 upcoming']);
   assert.equal(d[1].givenTime, '08:40');
-  // Günde 1 doz: pencere 09:00 ± 12 sa, yani dün 21:00'da başlar
+  // Günde 1 doz: en fazla 6 saat erken verilen bugüne sayılır; dün akşam geç verilen doz bugünü kapatmaz
   d = L.medDoses([meds[0]], [ev('D', '2026-11-15 20:30')], at('2026-11-16 09:10'));
   assert.equal(d[0].state, 'due');
-  d = L.medDoses([meds[0]], [ev('D', '2026-11-15 21:30')], at('2026-11-16 09:10'));
+  d = L.medDoses([meds[0]], [ev('D', '2026-11-15 22:00')], at('2026-11-16 09:10'));
+  assert.equal(d[0].state, 'due');
+  d = L.medDoses([meds[0]], [ev('D', '2026-11-16 04:00')], at('2026-11-16 09:10'));
   assert.equal(d[0].state, 'given');
+  d = L.medDoses([meds[0]], [ev('D', '2026-11-16 22:00')], at('2026-11-16 22:10'));
+  assert.equal(d[0].state, 'given', 'geç verilen doz kendi gününe sayılır');
   // Bir kayıt iki dozu birden karşılamaz; geç verilen doz kendi penceresinde sayılır
   d = L.medDoses([meds[1]], [ev('A', '2026-11-16 13:00')], at('2026-11-16 20:20'));
   assert.deepEqual(d.map((x) => x.state), ['given', 'due']);
+  d = L.medDoses([meds[1]], [ev('A', '2026-11-16 15:00')], at('2026-11-16 20:20'));
+  assert.deepEqual(d.map((x) => x.state), ['given', 'due'], '15:00 sabah dozunun geç verilişi');
+  d = L.medDoses([meds[1]], [ev('A', '2026-11-16 19:30')], at('2026-11-16 20:20'));
+  assert.deepEqual(d.map((x) => x.state), ['late', 'given'], '19:30 akşam dozudur, ikinci kez istenmez');
   // Durum kartı son 36 saatin ilaç kayıtlarını taşır
   const st = L.computeStatus([{ type: 'Diğer', med: 'D', eventAt: at('2026-11-16 08:40') }, { type: 'Diğer', med: 'D', eventAt: at('2026-11-14 08:40') }], at('2026-11-16 12:00'));
   assert.deepEqual(st.medEvents, [{ med: 'D', at: at('2026-11-16 08:40') }]);
@@ -64,6 +72,20 @@ test('Esnek ilaç planı: N günde 1, N bezde 1, başlangıç günü', () => {
   d = L.medDoses([k], [ev('K', '2026-11-18 07:00')], now, bez);
   assert.deepEqual([d[0].diapers, d[0].state], [3, 'late']);
   assert.equal(L.computeStatus([{ type: 'Bez', eventAt: at('2026-11-18 08:00') }], now).diaperTimes.length, 1);
+});
+
+test('Bezdeki krem işareti krem takibine sayılır', () => {
+  const k = L.buildMed({ name: 'Pişik kremi', mode: 'diapers', every: 3, startDate: '2026-11-01' });
+  assert.equal(k.cream, true, 'adından anlaşılır');
+  assert.equal(L.buildMed({ name: 'Damla', mode: 'diapers', every: 3, startDate: '2026-11-01' }).cream, false);
+  assert.equal(L.isCreamMed({ name: 'Bepanthen', mode: 'diapers', cream: true }), true, 'elle seçilir');
+  assert.equal(L.isCreamMed({ name: 'Krem', mode: 'daily', times: ['09:00'] }), false);
+  const st = L.computeStatus([{ type: 'Bez', cream: 'Hayır', eventAt: at('2026-11-16 08:00') }, { type: 'Bez', cream: 'Evet', eventAt: at('2026-11-16 10:00') },
+    { type: 'Bez', cream: 'Hayır', eventAt: at('2026-11-16 12:00') }], now);
+  const [d] = L.medDoses([k], [], now, st.diaperTimes, st.creamTimes);
+  assert.deepEqual([d.diapers, d.givenTime], [1, '10:00']);
+  const [o] = L.medDoses([{ ...k, name: 'Damla', cream: false }], [], now, st.diaperTimes, st.creamTimes);
+  assert.equal(o.diapers, 3, 'krem olmayan ilaç etkilenmez');
 });
 
 const feed = (id, time, items, extra = {}) => L.buildRecord({ id, kayitTuru: 'Beslenme', dolduran: 'Kemal', olayZamani: time, feedItems: items, ...extra }, null, 'k@x', now);

@@ -80,6 +80,8 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 - Doktor ziyareti: sadece tarih sorulur (kayıt 00:00'a yazılır, listede/raporda saat gösterilmez).
 - Kusma: Az / Orta / Fışkırır (`vomit`); fışkırır raporda uyarı. Beslenmede gaz ve gelme sorulmuyor.
 - 15 dk meme kuralı: aynı tarafta toplam <15 dk ise sonraki emzirme o memeyle başlar, kalan süre gösterilir.
+- Gece yarısı: saat seçilince gün kendiliğinden bulunur (00:10'da 23:55 = dün, formda "🌙 Dün …" notu); elle seçilen tarih korunur.
+  Beslenmenin günü `state.feedDate`'te (ilk kalem) tutulur, taslakta da saklanır. Düzenlemede `syncEditDay()`.
 - Beslenme kalemi: "⏱ Bıraktı: süreyi güncelle" süreyi başlangıç saatinden şu ana göre hesaplar (zorunlu değil).
 - İlaç planı: gerektiğinde / günde X kez / X günde 1 / X bezde 1; sayı, başlangıç günü ve saat kullanıcıdan.
   Bezle takip edilenler (ör. pişik kremi) ana sayfada ayrı şeritte "son verilişten beri X bez".

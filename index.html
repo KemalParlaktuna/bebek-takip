@@ -486,7 +486,7 @@
     .detail-label { color: var(--muted); font-weight: 600; flex-shrink: 0; }
     .detail-val { color: var(--text); font-weight: 700; text-align: right; word-break: break-word; }
 
-    /* DÜZENLEME FORMU STİLLERİ */
+    /* PENCEREDEKİ FORM ALANLARI */
     .edit-field { margin-bottom: 10px; }
     .edit-field label {
       display: block;
@@ -495,45 +495,6 @@
       color: var(--muted);
       margin-bottom: 4px;
     }
-    .edit-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .edit-feed-item-row {
-      display: grid;
-      grid-template-columns: 0.72fr 1.1fr 0.65fr auto;
-      gap: 4px;
-      margin-bottom: 6px;
-      align-items: center;
-    }
-    .edit-feed-item-row input, .edit-feed-item-row select {
-      padding: 8px 6px;
-      font-size: 13px;
-      border-radius: 9px;
-    }
-    .mini-del-btn {
-      padding: 8px 8px;
-      border-radius: 9px;
-      border: 1px solid #fca5a5;
-      background: #fee2e2;
-      color: #991b1b;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .mini-add-btn {
-      width: 100%;
-      padding: 9px;
-      border-radius: 10px;
-      border: 1.5px dashed var(--primary);
-      background: var(--tint);
-      color: var(--primary);
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
     /* MODAL POPUPLAR */
     .modal-backdrop {
       position: fixed;
@@ -1097,7 +1058,7 @@
 
     /* ---- Koyu temada renkli kutular ---- */
     .draft-card, .notify-hint, .outbox-bar.offline { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-line); }
-    .err-banner, .modal-btn.danger, .remove-photo-btn, .remove-item-btn, .mini-del-btn { background: var(--bad-bg); color: var(--bad-fg); }
+    .err-banner, .modal-btn.danger, .remove-photo-btn, .remove-item-btn { background: var(--bad-bg); color: var(--bad-fg); }
     .cream-banner, .cream-pill { background: var(--ok-bg); color: var(--ok-fg); }
     .cream-banner.due, .cream-banner.due .cream-pill { background: var(--bad-bg); color: var(--bad-fg); }
     .outbox-bar { background: var(--tint); color: var(--tint-fg); }
@@ -1269,7 +1230,8 @@
         <div class="pill-row">
           <div data-group="yildiz" data-toggle><button type="button" class="pill-tog star" data-val="1">☆ Yıldızla</button></div>
         </div>
-        <div class="breast-hint">Yıldızlılar Geçmiş’te ★ düğmesiyle bulunur.</div>
+        <div class="breast-hint" id="bezHint">Yıldızlılar Geçmiş’te ★ düğmesiyle bulunur.</div>
+        <div id="bezPhotoBox">
         <div class="chip-grid" style="margin-top:10px;">
           <label for="bezFotoKamera" class="photo-btn">📸 Fotoğraf çek</label>
           <label for="bezFotoGaleri" class="photo-btn">🖼️ Galeriden</label>
@@ -1280,6 +1242,7 @@
           <img id="photoPreviewImg" src="" alt="Önizleme">
           <span id="photoFileName" style="font-size:13px;font-weight:600;word-break:break-all;"></span>
           <button type="button" class="remove-photo-btn" id="btnRemovePhoto">Sil</button>
+        </div>
         </div>
 
         <label class="sec-title" style="margin-top:14px;">Not</label>
@@ -1533,7 +1496,7 @@
     <div class="modal-box">
       <div class="modal-title" id="detailModalTitle">Kayıt Detayı</div>
 
-      <div id="detailViewSection">
+      <div>
         <div id="detailModalBody"></div>
         <button type="button" class="pill-tog star" id="btnStar" style="width:100%;margin-top:12px;">☆ Yıldızla</button>
         <div class="modal-actions cols-3">
@@ -1543,116 +1506,6 @@
         </div>
       </div>
 
-      <div id="detailEditSection" class="hidden">
-        <div class="edit-grid-2">
-          <div class="edit-field">
-            <label>Olay Tarihi</label>
-            <div class="date-wrap small">
-              <span id="editTarihText">--/--/----</span>
-              <input type="date" id="editTarih" class="date-native" aria-label="Olay tarihi">
-            </div>
-          </div>
-          <div class="edit-field" id="editSaatField">
-            <label>Olay Saati</label>
-            <input type="time" id="editSaat" style="height:44px;font-size:16px;">
-          </div>
-        </div>
-
-        <!-- BEZ DÜZENLEME -->
-        <div id="editFieldsBez" class="hidden">
-          <div class="edit-grid-2">
-            <div class="edit-field">
-              <label>Bezde</label>
-              <select id="editBezDurumu">
-                <option value="Kuru" id="editKuru">Kuru</option>
-                <option value="Sadece çiş">Çiş</option>
-                <option value="Sadece kaka">Kaka</option>
-                <option value="Çiş + kaka">Çiş + kaka</option>
-              </select>
-            </div>
-            <div class="edit-field" id="editKremField">
-              <label>Krem</label>
-              <select id="editPisikKremi">
-                <option value="Hayır">Sürülmedi</option>
-                <option value="Evet">Sürüldü</option>
-              </select>
-            </div>
-          </div>
-          <div class="edit-field">
-            <label>Not</label>
-            <textarea id="editBezNot" rows="2"></textarea>
-          </div>
-        </div>
-
-        <!-- BESLENME DÜZENLEME -->
-        <div id="editFieldsBeslenme" class="hidden">
-          <div class="edit-field">
-            <label>Beslenme Kalemleri (Saat • Çeşit • dk/ml)</label>
-            <div id="editFeedItemsList"></div>
-            <button type="button" class="mini-add-btn" id="btnAddEditFeedItem">+ Yeni Kalem Ekle</button>
-          </div>
-          <div class="edit-field">
-            <label>Sonraki Beslenme Planı (başlangıçtan sonra)</label>
-            <div class="plan-row">
-              <button type="button" class="plan-step" data-editplanstep="-15">−15 dk</button>
-              <div class="plan-center">
-                <div class="plan-interval" id="editPlanText">Plan yok</div>
-                <div class="plan-at" id="editPlanAt"></div>
-              </div>
-              <button type="button" class="plan-step" data-editplanstep="15">+15 dk</button>
-            </div>
-          </div>
-          <div class="edit-field">
-            <label>Not</label>
-            <textarea id="editBeslenmeNot" rows="2"></textarea>
-          </div>
-        </div>
-
-        <!-- İLAÇ, KUSMA, ATEŞ, DOKTOR, DİĞER DÜZENLEME -->
-        <div id="editFieldsDiger" class="hidden">
-          <div class="edit-field">
-            <label>Olay</label>
-            <select id="editNeOlduSelect">
-              <option value="İlaç/damla verildi">İlaç</option>
-              <option value="Kusma">Kusma</option>
-              <option value="Ateş ölçüldü">Ateş</option>
-              <option value="Doktor ziyareti">Doktor ziyareti</option>
-              <option value="Diğer">Diğer</option>
-            </select>
-          </div>
-          <div class="edit-field hidden" id="editBoxDigerOlay">
-            <label>Ne Oldu?</label>
-            <input type="text" id="editNeOlduInput" placeholder="Ne olduğunu yazın...">
-          </div>
-          <div class="edit-field hidden" id="editBoxIlac">
-            <label>İlaç / Damla</label>
-            <select id="editIlacSelect"></select>
-            <input type="text" id="editIlacInput" class="hidden" style="margin-top:8px;" placeholder="İlaç adı ve dozu">
-          </div>
-          <div class="edit-field hidden" id="editBoxKusma">
-            <label>Ne kadar?</label>
-            <select id="editKusma">
-              <option value="">-</option>
-              <option value="Az">Az</option>
-              <option value="Orta">Orta</option>
-              <option value="Fışkırır">Fışkırır</option>
-            </select>
-          </div>
-          <div class="edit-field hidden" id="editBoxAtes">
-            <label>Ateş (°C)</label>
-            <input type="number" id="editAtes" step="0.1" inputmode="decimal" placeholder="36.8">
-          </div>
-          <div class="edit-field">
-            <label>Not</label>
-            <textarea id="editDigerNot" rows="3"></textarea>
-          </div>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="modal-btn cancel" id="btnCancelEditMode">Vazgeç</button>
-          <button type="button" class="modal-btn success" id="btnSaveEdit">💾 Kaydet</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -1767,7 +1620,6 @@
         currentFiltered: [],      // sadece ekrandaki sayfanın kayıtları
         historyReqId: 0,
         activeDetailRecord: null,
-        editFeedItems: [],
         hf: { kind: 'ALL' },      // geçmiş süzgeci (logic.js matchRecord biçimi + from/to günleri)
         hfDraft: null,
         sortOrder: 'DESC',
@@ -1990,7 +1842,7 @@
         if (!fromHistory && name !== currentTab) {
           try { history.pushState({ tab: name }, ''); } catch (e) {}
         }
-        var leaving = currentTab === 'new' && name !== 'new';
+        var leaving = currentTab === 'new' && name !== 'new', edited = leaving && state.edit;
         currentTab = name;
         if (leaving) leaveForm();
         closeFab();
@@ -2008,7 +1860,8 @@
         if (name === 'home') renderDrafts();
         if (name === 'new') hideUndo();   // Kaydet düğmesini örtmesin
         window.scrollTo(0, 0);
-        if (name === 'history') { state.currentPage = 1; loadHistory(true); }
+        if (name === 'history' && edited) { window.scrollTo(0, edited.scroll); loadHistory(); }   // listede kaldığı yere
+        else if (name === 'history') { state.currentPage = 1; loadHistory(true); }
         if (name === 'report') initReport();
         if (name === 'notify') renderInbox();
         if (name === 'settings') { initSettings(); initNotify(); }
@@ -2032,7 +1885,10 @@
       }
       function closeFab() { toggleFab(false); }
 
-      function newTitle() { return state.kayitTuru ? KINDS[state.kayitTuru].icon + ' ' + kindLabel(state.kayitTuru) : 'Yeni Kayıt'; }
+      function newTitle() {
+        if (state.edit) return '✏️ ' + kindLabel(state.kayitTuru) + ' düzenle';
+        return state.kayitTuru ? KINDS[state.kayitTuru].icon + ' ' + kindLabel(state.kayitTuru) : 'Yeni Kayıt';
+      }
 
       function openNewRecord(type) {
         closeFab();
@@ -2048,6 +1904,7 @@
 
       // Formdan çıkınca girilenler silinmez (taslak); boş açılmış tür bırakılır
       function leaveForm() {
+        if (state.edit) { endEdit(); return; }
         if (!state.kayitTuru || !typeHasDraft(state.kayitTuru)) { selectType(''); setNow(); }
         saveDraftNow();
       }
@@ -2642,8 +2499,6 @@
 
         $('detailModalTitle').textContent = kindLabel(r.kind || r.type) + ' Detayı';
         renderStarBtn(r);
-        $('detailViewSection').classList.remove('hidden');
-        $('detailEditSection').classList.add('hidden');
 
         var rows = [['Olay Zamanı', r.time], ['Kaydeden', r.user]];
 
@@ -2763,219 +2618,86 @@
         $('lightboxImg').src = '';
       }
 
-      function renderEditFeedItemsList() {
-        var listEl = $('editFeedItemsList');
-        listEl.innerHTML = '';
-        for (var i = 0; i < state.editFeedItems.length; i++) {
-          var it = state.editFeedItems[i];
-          var selVal = (it.kind === 'meme') ? ('meme_' + it.meme) : it.kind;
-          var numVal = (it.kind === 'meme') ? (it.sure || 15) : (it.ml || 15);
-          var unitPh = (it.kind === 'meme') ? 'dk' : 'ml';
-
-          var row = document.createElement('div');
-          row.className = 'edit-feed-item-row';
-          row.innerHTML =
-            '<input type="time" class="ef-time" value="' + esc(it.startTime || '') + '">' +
-            '<select class="ef-kind">' +
-              '<option value="meme_Sol" ' + (selVal === 'meme_Sol' ? 'selected' : '') + '>Sol Meme (dk)</option>' +
-              '<option value="meme_Sağ" ' + (selVal === 'meme_Sağ' ? 'selected' : '') + '>Sağ Meme (dk)</option>' +
-              '<option value="mama" ' + (selVal === 'mama' ? 'selected' : '') + '>Mama (ml)</option>' +
-              '<option value="sut" ' + (selVal === 'sut' ? 'selected' : '') + '>Sağılmış (ml)</option>' +
-            '</select>' +
-            '<input type="number" class="ef-val" value="' + esc(numVal) + '" placeholder="' + unitPh + '" inputmode="numeric">' +
-            '<button type="button" class="mini-del-btn" data-ef-del="' + i + '">✕</button>';
-          listEl.appendChild(row);
-        }
+      /* ---- Düzenleme: kayıt, yeni kayıt formunda dolu açılır ----
+         state.edit doluyken taslak saklanmaz; o an yarım kalan kayıtlar edit.draft'ta bekler ve çıkınca geri konur. */
+      function startEdit() {
+        var r = state.activeDetailRecord, k = r && (r.kind || r.type);
+        if (!r || !KINDS[k]) return;
+        saveDraftNow();
+        state.edit = { r: r, draft: JSON.parse(JSON.stringify(draftData())), scroll: window.scrollY, dateTouched: false,
+                       plan: r.nextFeedTs ? Math.round((r.nextFeedTs - r.ts) / 60000) : 0 };
+        KIND_LIST.forEach(clearTypeFields);
+        selectType(k);
+        fillForm(k, { bezDurumu: r.diaperStatus, yildiz: r.starred, feedItems: r.items, nextFeedMin: state.edit.plan, ilac: r.med, ates: r.temp,
+                      kusma: r.vomit, neOldu: r.event, not: r.note, olayZamani: r.isoDate + 'T' + r.isoTime });
+        renderEditUi();
+        state.edit.start = editSnapshot();
+        closeDetailModal();
+        switchTab('new');
       }
 
-      // DOM'daki değerleri okur; "arada gaz" bilgisini satır sırasına göre korur
-      function syncEditFeedItemsFromDOM() {
-        var times = document.getElementsByClassName('ef-time');
-        var kinds = document.getElementsByClassName('ef-kind');
-        var vals = document.getElementsByClassName('ef-val');
-        var updated = [];
-        for (var i = 0; i < kinds.length; i++) {
-          var prev = state.editFeedItems[i] || {};
-          var kVal = kinds[i].value;
-          var nVal = Math.max(1, Number(vals[i].value) || 0);
-          var base = { startTime: times[i].value || '', araGaz: prev.araGaz || '' };
-          if (kVal === 'meme_Sol' || kVal === 'meme_Sağ') {
-            base.kind = 'meme'; base.meme = (kVal === 'meme_Sol') ? 'Sol' : 'Sağ'; base.sure = nVal;
-          } else {
-            base.kind = kVal; base.ml = nVal;
-          }
-          updated.push(base);
-        }
-        state.editFeedItems = updated;
+      // Fotoğraf düzenlemede değişmez; eski "Kuru" kayıt seçim yapılmadan da kaydedilebilir
+      function renderEditUi() {
+        $('bezPhotoBox').classList.toggle('hidden', !!state.edit);
+        $('bezHint').textContent = state.edit && editIsDry() ? 'Bu bez kuru olarak kaydedilmiş. Seçim yapmazsanız kuru kalır.' : 'Yıldızlılar Geçmiş’te ★ düğmesiyle bulunur.';
       }
+      function editIsDry() { return !state.edit.r.diaperStatus || state.edit.r.diaperStatus === 'Kuru'; }
 
-      // Düzenleme formunun o anki hali: değişiklik var mı diye karşılaştırılır
       function editSnapshot() {
-        return Array.prototype.map.call($('detailEditSection').querySelectorAll('input, select, textarea'), function(x) { return x.value; })
-          .concat(state.editPlanMin).join('\u0001');
-      }
-      function editDirty() {
-        return !$('detailEditSection').classList.contains('hidden') && editSnapshot() !== state.editStart;
+        var d = draftData();
+        delete d.at; delete d.onForm; delete d.ed;
+        return JSON.stringify(d);
       }
 
-      function enterEditMode() {
-        var r = state.activeDetailRecord;
-        if (!r) return;
+      // Formdan çıkılırken: yarım kalan kayıtlar yerine konur
+      function endEdit() {
+        var draft = state.edit.draft;
+        state.edit = null;
+        KIND_LIST.forEach(clearTypeFields);
+        setNow();
+        applyDraft(draft);
+        renderEditUi();
+        $('submitBtn').disabled = false;
+        saveDraftNow();
+      }
 
-        $('detailModalTitle').textContent = 'Kaydı Düzenle';
-        $('detailViewSection').classList.add('hidden');
-        $('detailEditSection').classList.remove('hidden');
-
-        $('editTarih').value = r.isoDate;
-        syncDateText('editTarih');
-        $('editSaat').value = r.isoTime;
-        state.editDateTouched = false;
-        $('editSaatField').classList.toggle('hidden', r.kind === 'Doktor');
-
-        var isBez = (r.type === 'Bez');
-        var isBeslenme = (r.type === 'Beslenme');
-        var isDiger = (r.type === 'Diğer');
-        $('editFieldsBez').classList.toggle('hidden', !isBez);
-        $('editFieldsBeslenme').classList.toggle('hidden', !isBeslenme);
-        $('editFieldsDiger').classList.toggle('hidden', !isDiger);
-
-        if (isBez) {
-          $('editKuru').hidden = $('editKuru').disabled = !!r.diaperStatus && r.diaperStatus !== 'Kuru';   // artık sorulmuyor, sadece eski kayıtlarda
-          $('editBezDurumu').value = r.diaperStatus || 'Kuru';
-          $('editKremField').classList.toggle('hidden', r.cream !== 'Evet');   // artık sorulmuyor, sadece eski kayıtlarda
-          $('editPisikKremi').value = r.cream || 'Hayır';
-          $('editBezNot').value = r.note || '';
-        } else if (isBeslenme) {
-          state.editFeedItems = JSON.parse(JSON.stringify(r.items || []));
-          renderEditFeedItemsList();
-          state.editPlanOrig = state.editPlanMin = r.nextFeedTs ? Math.round((r.nextFeedTs - r.ts) / 60000) : 0;
-          renderEditPlan();
-          $('editBeslenmeNot').value = r.note || '';
-        } else {
-          var ev = r.event || 'İlaç/damla verildi';
-          if (KNOWN_EVENTS.indexOf(ev) === -1) {
-            $('editNeOlduSelect').value = 'Diğer';
-            $('editNeOlduInput').value = ev.replace(/^Diğer:\s*/, '');
-            $('editBoxDigerOlay').classList.remove('hidden');
-          } else {
-            $('editNeOlduSelect').value = ev;
-            $('editNeOlduInput').value = '';
-            $('editBoxDigerOlay').classList.add('hidden');
-          }
-          fillEditMedSelect(r.med || '');
-          $('editAtes').value = r.temp === '' ? '' : r.temp;
-          $('editKusma').value = r.vomit || '';
-          toggleEditDigerFields();
-          $('editDigerNot').value = r.note || '';
+      // p: formun yeni kayıt için hazırladığı veri. Formda sorulmayan eski bilgiler kayıttan alınır.
+      function saveEdit(p) {
+        var edit = state.edit, r = edit.r, btn = $('submitBtn'), label = btn.textContent;
+        p.id = r.id;
+        p.dolduran = r.user;
+        if (p.yildiz === !!r.starred || r.type !== 'Bez') delete p.yildiz;   // değişmediyse gönderilmez: başkasının yıldızı ezilmesin
+        if (r.type === 'Bez') {
+          p.pisik = r.rash; p.pisikKremi = r.cream;
+          p.kakaMiktari = r.poopAmount; p.kakaKivami = r.poopCons; p.kakaRengi = r.poopColor;   // kaka yoksa sunucu yok sayar
+        } else if (r.type === 'Beslenme') {
+          p.gaz = r.gas; p.kusma = r.vomit;
+          // Süre değişmediyse gönderilmez: sunucu planı korur (başlangıç saati kaydıysa plan da kayar)
+          if (state.planMin === edit.plan) delete p.nextFeedMin;
+          else if (!state.planMin) p.clearPlan = true;
         }
-        state.editStart = editSnapshot();
+        btn.disabled = true;
+        btn.textContent = 'Kaydediliyor...';
+        runApi().withSuccessHandler(function(res) {
+          showToast('Kayıt güncellendi ✅');
+          historyCacheClear();
+          if (res && res.status) renderStatus(res.status); else loadStatus();
+          if (state.edit === edit) { edit.start = editSnapshot(); history.back(); }   // Geçmiş'e dön
+        }).withFailureHandler(function(err) {
+          alert('Güncelleme hatası: ' + errMsg(err));
+          if (state.edit !== edit) return;
+          btn.disabled = false;
+          btn.textContent = label;
+        }).updateRecord(p);
       }
 
       // Düzenlemede saat gece yarısının öbür yanına alınırsa (00:05 → 23:55 ya da tersi) gün de kayar.
-      // Tarih elle seçildiyse dokunulmaz. 3 saatten büyük kayma aynı günün içinde sayılır.
-      function syncEditDay() {
-        var r = state.activeDetailRecord, t = ($('editSaat').value || '').split(':');
-        if (!r || t.length !== 2 || state.editDateTouched) return;
-        var h = Number(t[0]), m = Number(t[1]), day = r.isoDate;
-        var orig = r.isoTime.split(':'), diff = h * 60 + m - Number(orig[0]) * 60 - Number(orig[1]);
+      // 3 saatten büyük kayma aynı günün içinde sayılır.
+      function editDay(h, m) {
+        var r = state.edit.r, day = r.isoDate, orig = r.isoTime.split(':'), diff = h * 60 + m - Number(orig[0]) * 60 - Number(orig[1]);
         if (diff >= 1260) day = shiftIso(day, -1);
         else if (diff <= -1260 && !isFuture(shiftIso(day, 1), h, m)) day = shiftIso(day, 1);
-        if (isFuture(day, h, m)) day = shiftIso(day, -1);
-        $('editTarih').value = day;
-        syncDateText('editTarih');
-      }
-
-      // Düzenlemede plan süresi: 0 = plan yok; saat = başlangıç + süre
-      function renderEditPlan() {
-        var m = state.editPlanMin, t = ($('editSaat').value || '').split(':');
-        $('editPlanText').textContent = m ? durText(m) : 'Plan yok';
-        var at = m && t.length === 2 ? Number(t[0]) * 60 + Number(t[1]) + m : -1;
-        $('editPlanAt').textContent = at >= 0 ? '→ saat ' + pad2(Math.floor(at / 60) % 24) + ':' + pad2(at % 60) : '';
-      }
-
-      function stepEditPlan(d) {
-        var m = state.editPlanMin;
-        if (!m) m = d > 0 ? DEFAULT_PLAN_MIN : 0;
-        else m = m + d < 15 ? 0 : Math.min(12 * 60, m + d);
-        state.editPlanMin = m;
-        renderEditPlan();
-      }
-
-      function saveEditedRecord() {
-        var r = state.activeDetailRecord;
-        if (!r) return;
-        var saveBtn = $('btnSaveEdit');
-
-        function fail(msg) { alert(msg); saveBtn.disabled = false; saveBtn.textContent = '💾 Kaydet'; }
-
-        var tarih = $('editTarih').value;
-        var saat = r.type === 'Diğer' && $('editNeOlduSelect').value === 'Doktor ziyareti' ? '00:00' : $('editSaat').value;
-        if (!tarih || !saat) { alert('Tarih ve saat boş olamaz.'); return; }
-
-        saveBtn.disabled = true;
-        saveBtn.textContent = 'Kaydediliyor...';
-
-        var p = {
-          id: r.id,
-          kayitTuru: r.type,
-          dolduran: r.user,
-          olayZamani: tarih + 'T' + saat
-        };
-
-        if (r.type === 'Bez') {
-          p.bezDurumu = $('editBezDurumu').value;
-          p.pisik = r.rash;                       // eski kayıtlardaki bilgiler korunur
-          p.pisikKremi = $('editPisikKremi').value;
-          p.not = $('editBezNot').value.trim();
-          if (p.bezDurumu === 'Sadece kaka' || p.bezDurumu === 'Çiş + kaka') {
-            p.kakaMiktari = r.poopAmount; p.kakaKivami = r.poopCons; p.kakaRengi = r.poopColor;
-          }
-        } else if (r.type === 'Beslenme') {
-          syncEditFeedItemsFromDOM();
-          if (state.editFeedItems.length === 0) return fail('En az 1 beslenme kalemi bulunmalıdır.');
-          p.feedItems = state.editFeedItems;
-          p.gaz = r.gas;
-          p.kusma = r.vomit;
-          p.not = $('editBeslenmeNot').value.trim();
-          // Süre değişmediyse gönderilmez: sunucu planı korur (başlangıç saati kaydıysa plan da kayar)
-          if (state.editPlanMin !== state.editPlanOrig) {
-            if (state.editPlanMin) p.nextFeedMin = state.editPlanMin; else p.clearPlan = true;
-          }
-        } else {
-          var oSel = $('editNeOlduSelect').value;
-          if (oSel === 'Diğer') {
-            var custEv = $('editNeOlduInput').value.trim();
-            if (!custEv) return fail('Lütfen olay açıklamasını elle yazın.');
-            p.neOldu = 'Diğer: ' + custEv;
-          } else {
-            p.neOldu = oSel;
-          }
-          p.ilac = '';
-          p.ates = '';
-          if (oSel === 'İlaç/damla verildi') {
-            var mSel = $('editIlacSelect').value;
-            p.ilac = mSel === 'Diğer' ? $('editIlacInput').value.trim() : mSel;
-            if (!p.ilac) return fail('Lütfen ilaç adını yazın.');
-          } else if (oSel === 'Ateş ölçüldü') {
-            p.ates = $('editAtes').value;
-            if (p.ates === '') return fail('Lütfen ateş değerini girin.');
-          } else if (oSel === 'Kusma') {
-            p.kusma = $('editKusma').value;
-          }
-          p.not = $('editDigerNot').value.trim();
-        }
-
-        runApi().withSuccessHandler(function(res) {
-          saveBtn.disabled = false;
-          saveBtn.textContent = '💾 Kaydet';
-          closeDetailModal();
-          showToast('Kayıt güncellendi ✅');
-          if (res && res.status) renderStatus(res.status); else loadStatus();
-          historyCacheClear();
-          loadHistory();
-        }).withFailureHandler(function(err) {
-          fail('Güncelleme hatası: ' + errMsg(err));
-        }).updateRecord(p);
+        return isFuture(day, h, m) ? shiftIso(day, -1) : day;
       }
 
       function handleDeleteRecord() {
@@ -3034,6 +2756,7 @@
       }
       // Formda bu saat seçilirse kaydın günü: elle seçilmiş tarih (gelecekte kalmıyorsa) korunur
       function dayForTime(h, m) {
+        if (state.edit && !state.edit.dateTouched) return editDay(h, m);
         var cur = $('olayTarih').value;
         return state.dateTouched && cur && !isFuture(cur, h, m) ? cur : latestDay(h, m);
       }
@@ -3046,10 +2769,11 @@
 
       function renderDateHint() {
         var iso = $('olayTarih').value, yesterday = iso === shiftIso(isoOf(new Date()), -1);
-        $('dateHint').textContent = yesterday && state.kayitTuru !== 'Doktor'
+        if (state.edit) $('dateHint').textContent = iso !== state.edit.r.isoDate ? '📅 ' + trDate(iso) + ' gününe taşınacak.' : '';
+        else $('dateHint').textContent = yesterday && state.kayitTuru !== 'Doktor'
           ? '🌙 Dün ' + pad2(state.selectedHour) + ':' + pad2(state.selectedMinute) + ' olarak kaydedilecek.' : '';
         // Saat zaten "şimdi" ise ya da ilk kalem belirliyorsa sıfırlama düğmesi gereksiz
-        $('btnNow').classList.toggle('hidden', !state.timeTouched || (state.kayitTuru === 'Beslenme' && state.feedItems.length > 0));
+        $('btnNow').classList.toggle('hidden', !!state.edit || !state.timeTouched || (state.kayitTuru === 'Beslenme' && state.feedItems.length > 0));
         renderPlan();
         renderStartBtn();
       }
@@ -3354,7 +3078,7 @@
       // Saat elle seçildiyse emzirme o saatten beri sürüyor sayılır
       function renderStartBtn() {
         var ed = state.ed, first = edIsFirst(), touched = first ? state.timeTouched : ed.touched;
-        $('btnFeedStart').classList.toggle('hidden', ed.idx >= 0);
+        $('btnFeedStart').classList.toggle('hidden', ed.idx >= 0 || !!state.edit);
         $('btnFeedStart').textContent = '▶ ' + edSide() + (touched
           ? ': ' + pad2(first ? state.selectedHour : ed.h) + ':' + pad2(first ? state.selectedMinute : ed.m) + ' başladı' : ' şimdi başladı');
       }
@@ -3386,6 +3110,7 @@
       }
 
       function updateBreastHint() {
+        if (state.edit) { $('edHint').innerHTML = ''; return; }   // öneri şimdiki emzirme için, eski kayda uymaz
         var sug = nextBreastFor(edBefore()), min = state.minBreast, side = edSide();
         var sure = parseInt($('edSure').value, 10) || 0, lines = [];
         if (sug.partial) {
@@ -3447,6 +3172,7 @@
           item.ml = v;
         }
         if (old) {
+          item.araGaz = old.araGaz;
           var h = ed.idx ? ed.h : old.hour, m = ed.idx ? ed.m : old.minute;   // ilk kalemin saati formun saatinden değişir
           item.hour = h; item.minute = m; item.startTime = pad2(h) + ':' + pad2(m);
           state.feedItems[ed.idx] = item;
@@ -4057,45 +3783,6 @@
       }
 
       // İlaç listesi tek yerden gelir: yeni kayıt formundaki ilaç butonları ("Diğer" hariç)
-      function medOptions() {
-        var out = [];
-        var btns = document.querySelectorAll('[data-group="ilacSecimi"] [data-val]');
-        for (var i = 0; i < btns.length; i++) {
-          var v = btns[i].getAttribute('data-val');
-          if (v !== 'Diğer') out.push(v);
-        }
-        return out;
-      }
-
-      function fillEditMedSelect(current) {
-        var sel = $('editIlacSelect'), meds = medOptions();
-        sel.innerHTML = '';
-        meds.concat(['Diğer']).forEach(function(m) {
-          var o = document.createElement('option');
-          o.value = m;
-          o.textContent = m === 'Diğer' ? 'Başka ilaç (elle yaz)' : m;
-          sel.appendChild(o);
-        });
-        if (current && meds.indexOf(current) === -1) {
-          sel.value = 'Diğer';
-          $('editIlacInput').value = current;
-        } else {
-          sel.value = current || meds[0] || 'Diğer';
-          $('editIlacInput').value = '';
-        }
-        $('editIlacInput').classList.toggle('hidden', sel.value !== 'Diğer');
-      }
-
-      // Düzenleme penceresinde sadece seçilen olaya ait alanları göster
-      function toggleEditDigerFields() {
-        var v = $('editNeOlduSelect').value;
-        $('editBoxDigerOlay').classList.toggle('hidden', v !== 'Diğer');
-        $('editBoxIlac').classList.toggle('hidden', v !== 'İlaç/damla verildi');
-        $('editBoxAtes').classList.toggle('hidden', v !== 'Ateş ölçüldü');
-        $('editBoxKusma').classList.toggle('hidden', v !== 'Kusma');
-        $('editSaatField').classList.toggle('hidden', v === 'Doktor ziyareti');
-      }
-
       function handlePhotoSelected(file) {
         if (!file) return;
         var reader = new FileReader();
@@ -4136,7 +3823,7 @@
       document.addEventListener('click', function(e) {
         try {
           if (e.target && e.target.id === 'timeModalBackdrop') { closeTimeModal(); return; }
-          if (e.target && e.target.id === 'detailModalBackdrop') { if (!editDirty()) closeDetailModal(); return; }
+          if (e.target && e.target.id === 'detailModalBackdrop') { closeDetailModal(); return; }
           if (e.target && e.target.id === 'filterModalBackdrop') { hideModal('filterModalBackdrop'); return; }
           if (e.target && e.target.id === 'sortModalBackdrop') { hideModal('sortModalBackdrop'); return; }
           if (e.target && e.target.getAttribute && e.target.getAttribute('data-lightbox')) { openLightbox(e.target.src); return; }
@@ -4234,7 +3921,6 @@
           if (target.hasAttribute('data-med-give')) { giveMed(target.getAttribute('data-med-give')); return; }
           if (target.id === 'btnUndo') { var undo = undoAction; hideUndo(); if (undo) undo(); return; }
           if (target.hasAttribute('data-draft-del')) { deleteDraft(target.getAttribute('data-draft-del')); return; }
-          if (target.hasAttribute('data-editplanstep')) { stepEditPlan(Number(target.getAttribute('data-editplanstep'))); return; }
           if (target.hasAttribute('data-planstep')) { stepPlan(Number(target.getAttribute('data-planstep'))); return; }
           if (target.id === 'btnPlanToggle') { state.planMin = state.planMin ? 0 : DEFAULT_PLAN_MIN; renderPlan(); return; }
           if (target.hasAttribute('data-ob-retry')) { outboxRetry(target.getAttribute('data-ob-retry')); return; }
@@ -4252,28 +3938,8 @@
           if (target.id === 'btnPrintReport') { window.print(); return; }
           if (target.id === 'btnRefreshHistory') { loadHistory(); return; }
           if (target.id === 'btnCloseDetailModal') { closeDetailModal(); return; }
-          if (target.id === 'btnEnterEditMode') { enterEditMode(); return; }
-          if (target.id === 'btnCancelEditMode') {
-            $('detailEditSection').classList.add('hidden');
-            $('detailViewSection').classList.remove('hidden');
-            $('detailModalTitle').textContent = state.activeDetailRecord ? kindLabel(state.activeDetailRecord.kind || state.activeDetailRecord.type) + ' Detayı' : 'Kayıt Detayı';
-            return;
-          }
-          if (target.id === 'btnSaveEdit') { saveEditedRecord(); return; }
+          if (target.id === 'btnEnterEditMode') { startEdit(); return; }
           if (target.id === 'btnDeleteRecord') { handleDeleteRecord(); return; }
-
-          if (target.id === 'btnAddEditFeedItem') {
-            syncEditFeedItemsFromDOM();
-            state.editFeedItems.push({ kind: 'meme', meme: 'Sol', sure: 15, startTime: $('editSaat').value || '12:00', araGaz: '' });
-            renderEditFeedItemsList();
-            return;
-          }
-          if (target.hasAttribute('data-ef-del')) {
-            syncEditFeedItemsFromDOM();
-            state.editFeedItems.splice(Number(target.getAttribute('data-ef-del')), 1);
-            renderEditFeedItemsList();
-            return;
-          }
 
           if (target.id === 'evPrev' || target.id === 'evNext') { showEventsPage(evPage + (target.id === 'evNext' ? 1 : -1)); return; }
           if (target.id === 'btnPrevPage') { if (state.currentPage > 1) { state.currentPage--; loadHistory(true); } return; }
@@ -4322,20 +3988,15 @@
       document.addEventListener('change', function(e) {
         if (e.target.id === 'olayTarih') {
           state.timeTouched = state.dateTouched = true;
+          if (state.edit) state.edit.dateTouched = true;
           syncDateText('olayTarih');
           if (state.kayitTuru === 'Beslenme' && state.feedItems.length) state.feedDate = e.target.value;
           renderDateHint();
         }
-        if (e.target.id === 'editTarih') { state.editDateTouched = true; syncDateText('editTarih'); }
-        if (e.target.id === 'editSaat') { syncEditDay(); renderEditPlan(); }
         if (e.target.id === 'reportStart') {
           syncDateText(e.target.id);
         }
         if (e.target.id === 'fFrom' || e.target.id === 'fTo') syncDateText(e.target.id);
-        if (e.target.id === 'editNeOlduSelect') toggleEditDigerFields();
-        if (e.target.id === 'editIlacSelect') {
-          $('editIlacInput').classList.toggle('hidden', e.target.value !== 'Diğer');
-        }
         if (e.target.id === 'bezFotoKamera' || e.target.id === 'bezFotoGaleri') {
           if (e.target.files && e.target.files[0]) handlePhotoSelected(e.target.files[0]);
         }
@@ -4352,9 +4013,13 @@
           if (openModals.filterModalBackdrop) hideModal('filterModalBackdrop');
           if (openModals.sortModalBackdrop) hideModal('sortModalBackdrop');
           if (openModals.timeModalBackdrop) closeTimeModal();
-          if (openModals.detailModalBackdrop && (!editDirty() || confirm('Değişiklikler kaydedilmeden kapatılsın mı?'))) closeDetailModal();
+          if (openModals.detailModalBackdrop) closeDetailModal();
           if (openModals.medModalBackdrop) hideModal('medModalBackdrop');
           try { history.pushState({ tab: currentTab }, ''); } catch (err) {}
+          return;
+        }
+        if (state.edit && editSnapshot() !== state.edit.start && !confirm('Değişiklikler kaydedilmeden çıkılsın mı?')) {
+          try { history.pushState({ tab: 'new' }, ''); } catch (err) {}
           return;
         }
         var tab = (e.state && e.state.tab) || 'home';
@@ -4363,11 +4028,11 @@
 
       document.addEventListener('input', function(e) {
         saveDraftSoon();
-        if (['olayTarih', 'editTarih', 'reportStart', 'fFrom', 'fTo'].indexOf(e.target.id) >= 0) syncDateText(e.target.id);
+        if (['olayTarih', 'reportStart', 'fFrom', 'fTo'].indexOf(e.target.id) >= 0) syncDateText(e.target.id);
       });
 
       // Masaüstü tarayıcılarda şeffaf alana tıklanınca takvimi aç (mobilde zaten açılır)
-      ['olayTarih', 'editTarih', 'reportStart', 'fFrom', 'fTo'].forEach(function(id) {
+      ['olayTarih', 'reportStart', 'fFrom', 'fTo'].forEach(function(id) {
         $(id).addEventListener('click', function() {
           try { if (this.showPicker) this.showPicker(); } catch (err) {}
         });
@@ -4454,19 +4119,23 @@
 
       var DRAFT_KEY = 'bebek_taslak_v2', DRAFT_MAX_AGE = 12 * 3600 * 1000, draftTimer = null;
 
-      function saveDraftNow() {
-        clearTimeout(draftTimer);
+      function draftData() {
         var d = { v: 2, at: Date.now(), kayitTuru: state.kayitTuru, onForm: currentTab === 'new', chips: {}, texts: {},
                   feedItems: state.feedItems, feedDate: state.feedDate, dateTouched: state.dateTouched, draftTimes: state.draftTimes,
                   ed: state.ed, edSure: $('edSure').value, edMl: $('edMl').value, planMin: state.planMin,
                   timeTouched: state.timeTouched, date: $('olayTarih').value, h: state.selectedHour, m: state.selectedMinute,
                   photo: state.photoBase64, photoName: state.photoName };
-        var empty = !state.kayitTuru;
         KIND_LIST.forEach(function(t) {
           KINDS[t].chips.forEach(function(k) { d.chips[k] = state[k]; });
           KINDS[t].texts.forEach(function(id) { d.texts[id] = $(id).value; });
-          if (typeHasDraft(t)) empty = false;
         });
+        return d;
+      }
+
+      function saveDraftNow() {
+        clearTimeout(draftTimer);
+        if (state.edit) return;
+        var d = draftData(), empty = !state.kayitTuru && !KIND_LIST.some(typeHasDraft);
         try {
           if (empty) { localStorage.removeItem(DRAFT_KEY); return; }
           try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }
@@ -4487,6 +4156,10 @@
           try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
           return;
         }
+        applyDraft(d);
+      }
+
+      function applyDraft(d) {
         Object.keys(d.chips || {}).forEach(function(k) { if (k in CHIP_DEFAULTS) setChipValue(k, d.chips[k] || ''); });
         Object.keys(d.texts || {}).forEach(function(id) { if ($(id)) $(id).value = d.texts[id] || ''; });
         state.feedItems = d.feedItems || [];
@@ -4506,6 +4179,7 @@
         var reopen = d.onForm && d.kayitTuru;
         selectType(reopen ? d.kayitTuru : '');
         if (d.timeTouched && d.date) {
+          if (!reopen && d.kayitTuru) state.draftTimes[d.kayitTuru] = { date: d.date, h: d.h, m: d.m, dateTouched: !!d.dateTouched };   // form sonra açılınca saat kaybolmasın
           $('olayTarih').value = d.date; syncDateText('olayTarih');
           state.selectedHour = d.h; state.selectedMinute = d.m; state.timeTouched = true;
           state.dateTouched = !!d.dateTouched;
@@ -4585,7 +4259,7 @@
           finalIlac = state.ilacSecimi === 'Diğer' ? $('ilacDigerText').value.trim() : state.ilacSecimi;
           if (!finalIlac) { alert(state.ilacSecimi === 'Diğer' ? 'Lütfen ilaç adını yazın.' : 'Lütfen ilacı seçin.'); return; }
         }
-        if (isBez && !state.cis && !state.kaka) {
+        if (isBez && !state.cis && !state.kaka && !(state.edit && editIsDry())) {
           alert('Çiş veya kaka seçin.');
           return;
         }
@@ -4612,13 +4286,13 @@
         var feedItems = [];
         if (isBeslenme) {
           feedItems = state.feedItems.map(function(it) {
-            return { kind: it.kind, meme: it.meme, sure: it.sure, ml: it.ml, startTime: it.startTime };
+            return { kind: it.kind, meme: it.meme, sure: it.sure, ml: it.ml, startTime: it.startTime, araGaz: it.araGaz };
           });
         }
 
         var saat = isBeslenme ? state.feedItems[0].startTime : k === 'Doktor' ? '00:00' : pad2(state.selectedHour) + ':' + pad2(state.selectedMinute);
         var notId = KINDS[k].texts[KINDS[k].texts.length - 1];   // her tipin son metin alanı nottur
-        var bezDurumu = state.cis && state.kaka ? 'Çiş + kaka' : state.cis ? 'Sadece çiş' : 'Sadece kaka';
+        var bezDurumu = state.cis && state.kaka ? 'Çiş + kaka' : state.cis ? 'Sadece çiş' : state.kaka ? 'Sadece kaka' : 'Kuru';   // kuru: sadece eski kaydı düzenlerken
 
         var payload = {
           id: state.formId,
@@ -4638,7 +4312,7 @@
         payload.kind = k;   // kuyruk ve taslak için (sunucu kullanmaz)
 
         if (isBeslenme && state.planMin) payload.nextFeedMin = state.planMin;
-        sendRecord(payload);
+        if (state.edit) saveEdit(payload); else sendRecord(payload);
       }
 
       /* ---------------- GÖNDERİM KUYRUĞU ----------------
@@ -4761,11 +4435,22 @@
       function outboxFix(id) {
         var item = readOutbox().filter(function(x) { return x.p.id === id; })[0];
         if (!item) return;
-        var p = item.p, k = p.kind || p.kayitTuru, t = (p.olayZamani || '').split('T'), hm = (t[1] || '00:00').split(':');
+        var p = item.p, k = p.kind || p.kayitTuru;
         if (!KINDS[k]) return;
+        if (state.edit) { alert('Önce açık düzenlemeyi kaydedin ya da geri çıkın.'); return; }
         if (typeHasDraft(k) && !confirm('Yarım kalan ' + kindLabel(k).toLocaleLowerCase('tr') + ' kaydının yerine bu kayıt açılsın mı?')) return;
         openNewRecord(k);
         clearTypeFields(k);
+        fillForm(k, p);
+        state.formId = p.id;
+        saveDraftNow();
+        writeOutbox(readOutbox().filter(function(x) { return x.p.id !== id; }));
+        renderOutbox();
+      }
+
+      // Açık formu kayıt verisiyle doldurur (gönderilemeyen kayıt ve düzenleme)
+      function fillForm(k, p) {
+        var t = (p.olayZamani || '').split('T'), hm = (t[1] || '00:00').split(':');
         var notes = KINDS[k].texts;
         $(notes[notes.length - 1]).value = p.not || '';
         if (k === 'Bez') {
@@ -4781,7 +4466,7 @@
         } else if (k === 'Beslenme') {
           state.feedItems = (p.feedItems || []).map(function(it) {
             var s = (it.startTime || t[1]).split(':');
-            return { kind: it.kind, meme: it.meme, sure: it.sure, ml: it.ml, startTime: it.startTime, hour: Number(s[0]), minute: Number(s[1]) };
+            return { kind: it.kind, meme: it.meme, sure: it.sure, ml: it.ml, startTime: it.startTime || t[1], araGaz: it.araGaz, hour: Number(s[0]), minute: Number(s[1]) };
           });
           state.feedDate = t[0];
           state.planMin = Number(p.nextFeedMin) || 0;
@@ -4798,10 +4483,6 @@
         if (k === 'Beslenme' && state.feedItems.length) { syncMainTimeToFirstItem(); renderFeedItems(); }
         else setFormDate(t[0]);
         updateTriggerButton();
-        state.formId = p.id;
-        saveDraftNow();
-        writeOutbox(readOutbox().filter(function(x) { return x.p.id !== id; }));
-        renderOutbox();
       }
 
       function outboxDelete(id) {

@@ -75,7 +75,11 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 - + menüsü olay tipleri: Beslenme, Bez, İlaç, Kusma, Ateş, Doktor ziyareti, Diğer. Sunucuda Beslenme/Bez kendi türü; diğerleri
   `type: 'Diğer'` + `event` ('İlaç/damla verildi', 'Kusma', 'Ateş ölçüldü', 'Doktor ziyareti', 'Diğer: …'); `logic.js` `kindOf()` eşler.
 - Formu dolduran seçilmez: giriş yapan kişinin `allowed` listesindeki adı.
-- Bez: Çiş / Kaka / Krem / Yıldız hapları (hiçbiri = kuru); fotoğraf isteğe bağlı. Kaka rengi/miktarı/kıvamı ve pişik artık sorulmuyor
+- Bez (Ocak 2027): aile artık her bezi değil, yalnızca beklenmedik olanları kaydediyor. Formda Çiş / Kaka (en az biri zorunlu);
+  yıldız, krem, fotoğraf, not isteğe bağlı. "Kuru" artık sorulmuyor (eski kayıtlar durur). Bu yüzden `SPARSE_DIAPERS_FROM`'dan beri
+  raporda günlük ortalama yerine toplam ve açıklama, ana sayfa şeridinde bez satırı yalnızca kayıt varsa görünür.
+  Geçmiş'te ★ düğmesi yıldızlıları tek dokunuşla süzer.
+  Kaka rengi/miktarı/kıvamı ve pişik artık sorulmuyor
   (eski kayıtlarda duruyor, düzenlemede korunur). `starred` her kayıtta olabilir; detay penceresinden yıldızlanır (`setStar`).
 - Doktor ziyareti: sadece tarih sorulur (kayıt 00:00'a yazılır, listede/raporda saat gösterilmez).
 - Kusma: Az / Orta / Fışkırır (`vomit`); fışkırır raporda uyarı. Beslenmede gaz ve gelme sorulmuyor.

@@ -1138,6 +1138,7 @@
         <button type="button" class="time-trigger-btn" id="btnOpenTimeModal">14:36</button>
       </div>
       <button type="button" class="now-btn" id="btnNow">🕒 Şu Anki Tarih ve Saate Sıfırla</button>
+      <div id="dateHint" class="breast-hint"></div>
     </div>
 
     <!-- BESLENME -->
@@ -1711,6 +1712,8 @@
       var state = {
         formId: newId(),          // aynı form iki kez gönderilirse sunucu ikinci kaydı oluşturmaz
         timeTouched: false,       // kullanıcı saati elle seçtiyse otomatik güncelleme yapma
+        dateTouched: false,       // kullanıcı tarihi elle seçtiyse saat değişince tarihi değiştirme
+        feedDate: '',             // ilk beslenme kaleminin günü (gece yarısını geçen beslenmede "dün" kalır)
         lastAutoTime: Date.now(),
 
         selectedHour: 12,
@@ -2009,7 +2012,10 @@
       function openNewRecord(type) {
         closeFab();
         switchTab('new');
-        if (type !== state.kayitTuru) selectType(type);
+        if (type !== state.kayitTuru) {
+          selectType(type);
+          if (type !== 'Beslenme' && state.feedItems.length) setNow();   // yarım kalan beslenmenin saati bu kayda geçmesin
+        }
         if (type === 'Beslenme' && state.feedItems.length) syncMainTimeToFirstItem();
         saveDraftNow();
       }
@@ -2742,6 +2748,7 @@
         $('editTarih').value = r.isoDate;
         syncDateText('editTarih');
         $('editSaat').value = r.isoTime;
+        state.editDateTouched = false;
         $('editSaatField').classList.toggle('hidden', r.kind === 'Doktor');
 
         var isBez = (r.type === 'Bez');
@@ -2778,6 +2785,20 @@
           toggleEditDigerFields();
           $('editDigerNot').value = r.note || '';
         }
+      }
+
+      // Düzenlemede saat gece yarısının öbür yanına alınırsa (00:05 → 23:55 ya da tersi) gün de kayar.
+      // Tarih elle seçildiyse dokunulmaz. 3 saatten büyük kayma aynı günün içinde sayılır.
+      function syncEditDay() {
+        var r = state.activeDetailRecord, t = ($('editSaat').value || '').split(':');
+        if (!r || t.length !== 2 || state.editDateTouched) return;
+        var h = Number(t[0]), m = Number(t[1]), day = r.isoDate;
+        var orig = r.isoTime.split(':'), diff = h * 60 + m - Number(orig[0]) * 60 - Number(orig[1]);
+        if (diff >= 1260) day = shiftIso(day, -1);
+        else if (diff <= -1260 && !isFuture(shiftIso(day, 1), h, m)) day = shiftIso(day, 1);
+        if (isFuture(day, h, m)) day = shiftIso(day, -1);
+        $('editTarih').value = day;
+        syncDateText('editTarih');
       }
 
       // Düzenlemede plan süresi: 0 = plan yok; saat = başlangıç + süre
@@ -2905,10 +2926,52 @@
 
       function updateTriggerButton() {
         $('btnOpenTimeModal').textContent = pad2(state.selectedHour) + ':' + pad2(state.selectedMinute);
+        renderDateHint();
+      }
+
+      /* ---- Gece yarısı: saat seçilince gün kendiliğinden bulunur ----
+         00:10'da "23:55" seçilirse dün demektir; bugünün 23:55'i daha gelmedi. */
+
+      var FUTURE_TOLERANCE = 3600000;   // logic.js parseEventTime ile aynı: 1 saate kadar ileri kabul edilir
+
+      function localTs(iso, h, m) {
+        var p = iso.split('-');
+        return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), h, m).getTime();
+      }
+      function isFuture(iso, h, m) { return localTs(iso, h, m) > Date.now() + FUTURE_TOLERANCE; }
+      function shiftIso(iso, days) {
+        var p = iso.split('-');
+        return isoOf(new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + days));
+      }
+      // Bu saatin en son yaşandığı gün: bugün, daha gelmediyse dün
+      function latestDay(h, m) {
+        var today = isoOf(new Date());
+        return isFuture(today, h, m) ? shiftIso(today, -1) : today;
+      }
+      // Formda bu saat seçilirse kaydın günü: elle seçilmiş tarih (gelecekte kalmıyorsa) korunur
+      function dayForTime(h, m) {
+        var cur = $('olayTarih').value;
+        return state.dateTouched && cur && !isFuture(cur, h, m) ? cur : latestDay(h, m);
+      }
+      function setFormDate(iso) {
+        $('olayTarih').value = iso;
+        syncDateText('olayTarih');
+        state.dateTouched = iso !== latestDay(state.selectedHour, state.selectedMinute);
+        renderDateHint();
+      }
+
+      function renderDateHint() {
+        var iso = $('olayTarih').value, yesterday = iso === shiftIso(isoOf(new Date()), -1);
+        $('dateHint').textContent = yesterday && state.kayitTuru !== 'Doktor'
+          ? '🌙 Dün ' + pad2(state.selectedHour) + ':' + pad2(state.selectedMinute) + ' olarak kaydedilecek.' : '';
       }
 
       function updateFeedItemTimeButton() {
-        $('btnOpenFeedItemTime').textContent = pad2(state.modalItemHour) + ':' + pad2(state.modalItemMinute);
+        var h = state.modalItemHour, m = state.modalItemMinute;
+        // Kaydın gününü ilk kalem belirler: düne denk geliyorsa burada da görünsün
+        var first = state.editingFeedIdx === 0 || !state.feedItems.length;
+        var dun = first && firstItemDay(h, m) === shiftIso(isoOf(new Date()), -1);
+        $('btnOpenFeedItemTime').textContent = (dun ? 'Dün ' : '') + pad2(h) + ':' + pad2(m);
       }
 
       function buildWheel(colEl, count, isHour) {
@@ -3059,9 +3122,18 @@
           state.modalItemMinute = m;
           updateFeedItemTimeButton();
         } else {
+          var day = dayForTime(h, m);
           state.selectedHour = h;
           state.selectedMinute = m;
           state.timeTouched = true;
+          if (state.kayitTuru === 'Beslenme' && state.feedItems.length) {
+            // Beslenmenin saati ilk kalemin saatidir: ikisi ayrı kalmasın
+            var it = state.feedItems[0];
+            it.hour = h; it.minute = m; it.startTime = pad2(h) + ':' + pad2(m);
+            state.feedDate = day;
+            renderFeedItems();
+          }
+          setFormDate(day);
           updateTriggerButton();
         }
         closeTimeModal();
@@ -3325,6 +3397,7 @@
           if (isNaN(ml) || ml < 1 || ml > 500) { alert('Miktar 1–500 ml arasında olmalı.'); return; }
           item.kind = state.modalFeedKind; item.ml = ml;
         }
+        if (state.editingFeedIdx === 0 || !state.feedItems.length) state.feedDate = firstItemDay(item.hour, item.minute);
         if (state.editingFeedIdx >= 0 && state.editingFeedIdx < state.feedItems.length) {
           state.feedItems[state.editingFeedIdx] = item;
         } else {
@@ -3335,18 +3408,27 @@
         closeFeedModal();
       }
 
-      // Beslenme kaydının olay saati = ilk kalemin başlangıç saati
+      // İlk kalemin günü: saati değişmediyse aynı gün kalır, değiştiyse yeniden bulunur
+      function firstItemDay(h, m) {
+        var it = state.feedItems[0];
+        return it && state.feedDate && it.hour === h && it.minute === m ? state.feedDate : dayForTime(h, m);
+      }
+
+      // Beslenme kaydının olay günü ve saati = ilk kalemin başlangıcı
       function syncMainTimeToFirstItem() {
         if (!state.feedItems.length) return;
         state.selectedHour = state.feedItems[0].hour;
         state.selectedMinute = state.feedItems[0].minute;
         state.timeTouched = true;
+        if (!state.feedDate) state.feedDate = latestDay(state.selectedHour, state.selectedMinute);
+        setFormDate(state.feedDate);
         updateTriggerButton();
       }
 
       function renderFeedItems() {
         var container = $('feedItemsContainer');
         container.innerHTML = '';
+        $('btnNow').classList.toggle('hidden', state.kayitTuru === 'Beslenme' && state.feedItems.length > 0);   // saati ilk kalem belirler
         for (var i = 0; i < state.feedItems.length; i++) {
           var item = state.feedItems[i];
           var titleText, subText;
@@ -3368,7 +3450,12 @@
       }
 
       function removeFeedItem(idx) {
-        state.feedItems.splice(idx, 1);
+        var old = state.feedItems.splice(idx, 1)[0], first = state.feedItems[0];
+        // 23:55 silindi, sıradaki 00:10: kayıt ertesi güne geçer
+        if (!first) state.feedDate = '';
+        else if (idx === 0 && state.feedDate && first.hour * 60 + first.minute < old.hour * 60 + old.minute - 120) {
+          state.feedDate = shiftIso(state.feedDate, 1);
+        }
         if (state.feedItems.length) syncMainTimeToFirstItem();
         renderFeedItems();
       }
@@ -3382,6 +3469,7 @@
         state.selectedHour = now.getHours();
         state.selectedMinute = now.getMinutes();
         state.lastAutoTime = Date.now();
+        state.dateTouched = false;
         if (!silent) state.timeTouched = false;
         updateTriggerButton();
       }
@@ -3567,6 +3655,8 @@
         $('submitBar').classList.remove('hidden');
         $('dateTitle').textContent = val === 'Doktor' ? 'Ziyaret tarihi' : 'Olay tarihi ve saati';
         $('btnOpenTimeModal').classList.toggle('hidden', val === 'Doktor');   // doktor ziyaretinde saat sorulmaz
+        $('btnNow').classList.toggle('hidden', val === 'Beslenme' && state.feedItems.length > 0);
+        renderDateHint();
         if (currentTab === 'new') $('barTitle').textContent = newTitle();
       }
 
@@ -4003,9 +4093,14 @@
       });
 
       document.addEventListener('change', function(e) {
-        if (e.target.id === 'olayTarih') { state.timeTouched = true; syncDateText('olayTarih'); }
-        if (e.target.id === 'editTarih') syncDateText('editTarih');
-        if (e.target.id === 'editSaat') renderEditPlan();
+        if (e.target.id === 'olayTarih') {
+          state.timeTouched = state.dateTouched = true;
+          syncDateText('olayTarih');
+          if (state.kayitTuru === 'Beslenme' && state.feedItems.length) state.feedDate = e.target.value;
+          renderDateHint();
+        }
+        if (e.target.id === 'editTarih') { state.editDateTouched = true; syncDateText('editTarih'); }
+        if (e.target.id === 'editSaat') { syncEditDay(); renderEditPlan(); }
         if (e.target.id === 'reportStart') {
           syncDateText(e.target.id);
         }
@@ -4085,7 +4180,7 @@
         var f = KINDS[type];
         f.chips.forEach(function(k) { setChipValue(k, CHIP_DEFAULTS[k]); });
         f.texts.forEach(function(id) { $(id).value = ''; });
-        if (type === 'Beslenme') { state.feedItems = []; state.editingFeedIdx = -1; renderFeedItems(); }
+        if (type === 'Beslenme') { state.feedItems = []; state.feedDate = ''; state.editingFeedIdx = -1; renderFeedItems(); }
         if (type === 'Bez') clearPhoto();
       }
 
@@ -4137,7 +4232,7 @@
       function saveDraftNow() {
         clearTimeout(draftTimer);
         var d = { v: 2, at: Date.now(), kayitTuru: state.kayitTuru, onForm: currentTab === 'new', chips: {}, texts: {},
-                  feedItems: state.feedItems,
+                  feedItems: state.feedItems, feedDate: state.feedDate, dateTouched: state.dateTouched,
                   timeTouched: state.timeTouched, date: $('olayTarih').value, h: state.selectedHour, m: state.selectedMinute,
                   photo: state.photoBase64, photoName: state.photoName };
         var empty = !state.kayitTuru;
@@ -4169,6 +4264,7 @@
         Object.keys(d.chips || {}).forEach(function(k) { if (k in CHIP_DEFAULTS) setChipValue(k, d.chips[k] || ''); });
         Object.keys(d.texts || {}).forEach(function(id) { if ($(id)) $(id).value = d.texts[id] || ''; });
         state.feedItems = d.feedItems || [];
+        state.feedDate = state.feedItems.length ? d.feedDate || '' : '';
         renderFeedItems();
         syncSubBoxes();
         if (d.photo) {
@@ -4183,6 +4279,7 @@
         if (d.timeTouched && d.date) {
           $('olayTarih').value = d.date; syncDateText('olayTarih');
           state.selectedHour = d.h; state.selectedMinute = d.m; state.timeTouched = true;
+          state.dateTouched = !!d.dateTouched;
           updateTriggerButton();
         }
         if (reopen) { switchTab('new'); showToast('Yarım kalan kaydınız geri yüklendi ✍️'); }
@@ -4281,6 +4378,14 @@
 
         // Beslenme dışı: saat elle seçilmediyse KAYDET anını kullan
         if (!state.timeTouched && !isBeslenme) setNow(true);
+
+        // Tarih elle ileri alınmışsa sunucuya gidip reddedilmeden önce burada söyle
+        if (k !== 'Doktor' && isFuture($('olayTarih').value, state.selectedHour, state.selectedMinute)) {
+          var lastDay = latestDay(state.selectedHour, state.selectedMinute), clock = pad2(state.selectedHour) + ':' + pad2(state.selectedMinute);
+          if (!confirm(trDate($('olayTarih').value) + ' ' + clock + ' henüz gelmedi. ' + trDate(lastDay) + ' ' + clock + ' olarak kaydedilsin mi?')) return;
+          if (isBeslenme) state.feedDate = lastDay;
+          setFormDate(lastDay);
+        }
 
         var feedItems = [];
         if (isBeslenme) {

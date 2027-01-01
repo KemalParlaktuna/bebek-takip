@@ -84,7 +84,7 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
   Beslenmenin günü `state.feedDate`'te (ilk kalem) tutulur, taslakta da saklanır. Düzenlemede `syncEditDay()`.
 - Beslenme formu tek sayfa (ayrı pencere yok): kalem girişi (`state.ed`, `renderEditor`), sonraki beslenme planı (`state.planMin`, 0 = plan yok) ve not.
   "▶ Sol şimdi başladı" kalemi `running: true` ile hemen taslağa yazar; süre saatten hesaplanır, "Bıraktı" / öbür memeye geç / "Bitir ve kaydet" durdurur.
-  Ana sayfada sayaç kartı görünür (sadece bu telefonda). 120 dk'yı aşarsa süre elle sorulur. Süre ve ml boş gelir: ölçülmemiş değer kaydedilmez.
+  Ana sayfada sayaç kartı görünür (sadece bu telefonda). 40 dk'yı aşarsa bitirirken süre sorulur (geçen süre hazır, 120 dk üstünde boş); "Daha önce bıraktı" ile her an düzeltilir. Süre ve ml boş gelir: ölçülmemiş değer kaydedilmez.
 - İlaç planı: gerektiğinde / günde X kez / X günde 1 / X bezde 1; sayı, başlangıç günü ve saat kullanıcıdan.
   Bezle takip edilenler (ör. pişik kremi) ana sayfada ayrı şeritte "son verilişten beri X bez".
   Bezdeki "Krem" işareti, ilacın `cream` seçeneği açıksa veriliş sayılır (`isCreamMed`; eski tanımda ada bakılır).

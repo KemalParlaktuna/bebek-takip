@@ -72,6 +72,8 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
   sağ üstte zil (okunmamış bildirimler, rozetli; dokununca okunur/silinir, "Hepsini okundu say") ve dişli (bu cihazda bildirim,
   beslenme hatırlatma süresi, tema açık/koyu/cihaz, çıkış, `?admin=1` ile yönetici). Ana sekmelerde mavi kapak:
   ana sayfada Google adı + fotoğraf ("Hoş geldin"), dokununca Profil (emzirme Sol/Sağ toplamları: bugün, son 7 gün — sadece annenin profilinde, ilk adı "Ekin" ile eşlenir). Sekmeler arası kaydırma yok.
+- Renkler: yazı en az 4,5:1 kontrast, düğmeler en az 44 piksel yüksek. Dolu mavi düğmede `--primary-bg`, mavi yazı/çizgide `--primary` kullan
+  (koyu temada ikisi farklı). Kapak rengi `--hero1/2`, koyu temada koyu lacivert.
 - + menüsü olay tipleri: Beslenme, Bez, İlaç, Kusma, Ateş, Doktor ziyareti, Diğer. Sunucuda Beslenme/Bez kendi türü; diğerleri
   `type: 'Diğer'` + `event` ('İlaç/damla verildi', 'Kusma', 'Ateş ölçüldü', 'Doktor ziyareti', 'Diğer: …'); `logic.js` `kindOf()` eşler.
 - Formu dolduran seçilmez: giriş yapan kişinin `allowed` listesindeki adı.

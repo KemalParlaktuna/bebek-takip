@@ -97,7 +97,8 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
   Saatli dozda kayıt, doz aralığının en fazla dörtte biri kadar erkense o doza, değilse önceki doza (geç veriliş) sayılır.
 - Kaydet'te `checkRecord` (logic.js `buildRecord`) sunucu kurallarını önceden dener; yine de gönderilemeyen kayıt "Düzelt" ile formda açılır.
 - Elle seçilen saat kendi türünün taslağında kalır (`draftTimes`), başka kayda geçmez.
-- Geçmiş günlere ayrılır (`dayTitle`, `daySummary`); başlık kaydırırken üstte kalır, kartta yalnızca saat var. Sayılar süzgeç varken ve sayfa sınırında bölünen günde yazılmaz.
+- Geçmiş günlere ayrılır (`dayTitle`, `daySummary`); başlık kaydırırken üstte kalır, kartta yalnızca saat var. Başlıkta beslenme sayısı var (bez yok: seyrek kaydediliyor);
+  süzgeç varken ve sayfa sınırında bölünen günde yazılmaz.
 - Geçmiş canlı yenilenince kaydırma korunur; sadece sayfa/filtre/sıralama değişince başa döner (`loadHistory(true)`).
 - Ana sayfa: Son Beslenme kutusu (son bez kutusu yok: bezler seyrek kaydediliyor); "Bugün" şeridi (`renderDayStrip`, veri `computeStatus().today`) 24 saatte beslenme, kaka, çiş.
   İlaçta "Verdim" o anki saatle hemen kaydeder (`giveMed`), 8 sn "Geri al" görünür (`undoRecord`); kuyruktaki verişler de verilmiş sayılır.

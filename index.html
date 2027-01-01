@@ -1626,7 +1626,7 @@
         hf: { kind: 'ALL' },      // geçmiş süzgeci (logic.js matchRecord biçimi + from/to günleri)
         hfDraft: null,
         sortOrder: 'DESC',
-        pageSize: 30,   // bugün ve dün çoğunlukla tek sayfaya sığsın (gün sayıları için)
+        pageSize: 30,   // bugün ve dün çoğunlukla tek sayfaya sığsın (gün sayısı için)
         currentPage: 1
       };
 
@@ -2433,13 +2433,12 @@
         return (iso === today ? 'Bugün, ' : iso === shiftIso(today, -1) ? 'Dün, ' : '') + text;
       }
 
-      // Günün sayıları yalnızca doğruysa yazılır: süzgeç varken ya da gün öbür sayfaya taşmış olabilirken boş
+      // Beslenme sayısı yalnızca doğruysa yazılır: süzgeç varken ya da gün öbür sayfaya taşmış olabilirken boş
       function daySummary(list, iso, res) {
         var filtered = Object.keys(state.hf).some(function(k) { return k !== 'from' && k !== 'to' && state.hf[k] && state.hf[k] !== 'ALL'; });
         if (filtered || (res.page > 1 && list[0].isoDate === iso) || (res.page < res.totalPages && list[list.length - 1].isoDate === iso)) return '';
-        function count(kind) { return list.filter(function(r) { return r.isoDate === iso && (r.kind || r.type) === kind; }).length; }
-        var feeds = count('Beslenme'), diapers = count('Bez');
-        return [feeds ? feeds + ' beslenme' : '', diapers ? diapers + ' bez' : ''].filter(Boolean).join(' · ');
+        var feeds = list.filter(function(r) { return r.isoDate === iso && r.type === 'Beslenme'; }).length;
+        return feeds ? feeds + ' beslenme' : '';   // bez sayısı yok: yalnızca beklenmedik bezler kaydediliyor, günün toplamı sanılırdı
       }
 
       function renderHistoryList(res, toTop) {

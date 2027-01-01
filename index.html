@@ -229,7 +229,6 @@
       font-weight: 800;
       white-space: nowrap;
     }
-    .plan-sub { font-size: 14px; color: var(--text2); margin-bottom: 14px; line-height: 1.4; }
     .plan-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-bottom: 6px; }
     .plan-step {
       height: 56px;
@@ -536,7 +535,6 @@
     }
 
     /* MODAL POPUPLAR */
-    .plan-back { display: block; width: 100%; margin-top: 10px; padding: 10px; background: none; border: none; color: var(--muted); font-size: 14px; text-decoration: underline; cursor: pointer; font-family: inherit; }
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -981,7 +979,7 @@
         --ok-bg: #0f2e24; --ok-fg: #86efac;
       }
     }
-    body { padding: 0; }
+    body { padding: 0; overflow-x: clip; }   /* hidden olursa yapışkan üst çubuk ve Kaydet çalışmaz */
     main { max-width: 760px; margin: 0 auto; padding: 12px 12px calc(var(--nav) + 40px + env(safe-area-inset-bottom)); }
 
     /* ---- Üst alan ve kapak ---- */
@@ -1028,7 +1026,30 @@
     .choice::before { content: ''; flex: 0 0 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--muted); }
     .choice.on::before { border: 7px solid var(--primary); }
     .chip-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
-    #modalFeedKindGroup .chip { white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+    #edKindGroup .chip { white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+
+    /* Kaydet uzun formda da hep görünür */
+    #submitBar { position: sticky; bottom: 0; z-index: 10; margin-top: 0; padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--bg); }
+    body:not(.hero) main { padding-bottom: 0; }
+
+    /* ---- Beslenme: kalem girişi formun içinde, süren emzirme ---- */
+    #feedEditor { display: flex; flex-direction: column; gap: 10px; }
+    #feedEditor .sec-title:empty { display: none; }
+    #feedEditor label.sec-title { margin: 6px 0 0; }
+    #edMeme, #edMlBox { display: flex; flex-direction: column; gap: 8px; }
+    #feedEditor .stepper, #feedEditor .quick-pills, #feedEditor .modal-actions { margin-top: 0; }
+    #feedEditor .q-pill { min-height: 44px; }
+    #feedEditor .q-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    #feedEditor .breast-hint { margin-top: 0; }
+    #feedEditor + .add-feed-btn { margin-top: 12px; }
+    .feed-start-btn { width: 100%; min-height: 56px; border: 0; border-radius: 14px; background: var(--primary); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+    .run-card { padding: 14px; margin-bottom: 10px; border-radius: 16px; border: 2px solid var(--primary); background: var(--tint); color: var(--tint-fg); }
+    .run-card small { display: block; font-size: 13px; font-weight: 600; }
+    .run-card strong { display: block; margin: 2px 0 12px; font-size: 28px; font-weight: 800; line-height: 1.15; }
+    .run-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .run-actions button { min-height: 48px; border-radius: 12px; border: 1.5px solid var(--primary); background: var(--card); color: var(--tint-fg); font-size: 15px; font-weight: 700; cursor: pointer; }
+    .run-actions button.stop { background: var(--primary); color: #fff; }
+    .plan-toggle { display: block; width: 100%; min-height: 44px; border: 0; background: none; color: var(--primary); font-size: 14px; font-weight: 700; cursor: pointer; }
 
     /* ---- Bez: tek dokunuşla işaretlenen haplar ---- */
     .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1061,8 +1082,6 @@
     .outbox-bar { background: var(--tint); color: var(--tint-fg); }
     .tl-legend { color: var(--muted); }
     .tl-legend-group { color: var(--text); }
-    .feed-now-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--primary); background: var(--tint); color: var(--tint-fg); font-weight: 700; font-size: 13px; cursor: pointer; }
-    .q-pill.wide { flex: 2; background: var(--tint); color: var(--tint-fg); border-color: var(--primary); font-weight: 700; }
     .icon { position: relative; }
     .bell-badge { position: absolute; top: 4px; right: 2px; min-width: 18px; line-height: 18px; padding: 0 4px; border-radius: 9px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 800; }
     .inbox-head { display: flex; justify-content: flex-end; margin: -4px 0 6px; }
@@ -1144,10 +1163,72 @@
     <!-- BESLENME -->
     <div id="secBeslenme" class="hidden">
       <div class="card">
-        <label class="sec-title">Beslenme Öğeleri</label>
         <div id="feedItemsContainer"></div>
-        <button type="button" class="add-feed-btn" id="btnOpenFeedModal">+ Beslenme Ekle</button>
-        <label class="sec-title" style="margin-top:14px;">Not</label>
+        <div id="feedEditor">
+          <label class="sec-title" id="edTitle"></label>
+          <button type="button" class="time-trigger-btn" id="btnEdTime" aria-label="Başlangıç saati"></button>
+          <div class="chip-grid cols-3" id="edKindGroup">
+            <button type="button" class="chip" data-feedkind="meme">🤱 Meme</button>
+            <button type="button" class="chip" data-feedkind="mama">🍼 Mama</button>
+            <button type="button" class="chip" data-feedkind="sut">🥛 Sağılmış</button>
+          </div>
+          <div id="edMeme">
+            <div class="chip-grid" id="edSideGroup">
+              <button type="button" class="chip" data-side="Sol">Sol</button>
+              <button type="button" class="chip" data-side="Sağ">Sağ</button>
+            </div>
+            <button type="button" class="feed-start-btn" id="btnFeedStart"></button>
+            <label class="sec-title">Bittiyse süresi (dk)</label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-mstep="-1" aria-label="1 dk azalt">−1</button>
+              <input type="text" id="edSure" class="pad-input" placeholder="–" aria-label="Süre (dk)" readonly inputmode="none" tabindex="-1">
+              <button type="button" class="step-btn" data-mstep="1" aria-label="1 dk artır">+1</button>
+            </div>
+            <div class="quick-pills">
+              <button type="button" class="q-pill" data-msure="5">5 dk</button>
+              <button type="button" class="q-pill" data-msure="10">10 dk</button>
+              <button type="button" class="q-pill" data-msure="15">15 dk</button>
+              <button type="button" class="q-pill" data-msure="20">20 dk</button>
+            </div>
+            <div class="numpad hidden" id="surePad" style="margin-top:10px;"></div>
+            <div id="edHint" class="breast-hint"></div>
+          </div>
+          <div id="edMlBox">
+            <label class="sec-title">Miktar (ml)</label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-mlstep="-5" aria-label="5 ml azalt">−5</button>
+              <input type="text" id="edMl" class="pad-input" placeholder="–" aria-label="Miktar (ml)" readonly inputmode="none" tabindex="-1">
+              <button type="button" class="step-btn" data-mlstep="5" aria-label="5 ml artır">+5</button>
+            </div>
+            <div class="quick-pills">
+              <button type="button" class="q-pill" data-mml="15">15 ml</button>
+              <button type="button" class="q-pill" data-mml="30">30 ml</button>
+              <button type="button" class="q-pill" data-mml="45">45 ml</button>
+              <button type="button" class="q-pill" data-mml="60">60 ml</button>
+            </div>
+            <div class="numpad hidden" id="mlPad" style="margin-top:10px;"></div>
+          </div>
+          <div class="modal-actions" id="edActions">
+            <button type="button" class="modal-btn cancel" id="btnEdCancel">Vazgeç</button>
+            <button type="button" class="modal-btn confirm" id="btnEdOk">Ekle</button>
+          </div>
+        </div>
+        <button type="button" class="add-feed-btn" id="btnFeedAdd">+ Beslenme ekle</button>
+      </div>
+      <div class="card">
+        <label class="sec-title">Sonraki beslenme</label>
+        <div class="plan-row">
+          <button type="button" class="plan-step" data-planstep="-15">−15 dk</button>
+          <div class="plan-center">
+            <div class="plan-interval" id="planIntervalText"></div>
+            <div class="plan-at" id="planAtText"></div>
+          </div>
+          <button type="button" class="plan-step" data-planstep="15">+15 dk</button>
+        </div>
+        <button type="button" class="plan-toggle" id="btnPlanToggle"></button>
+      </div>
+      <div class="card">
+        <label class="sec-title">Not</label>
         <textarea id="beslenmeNot" rows="2"></textarea>
       </div>
     </div>
@@ -1577,28 +1658,6 @@
     </div>
   </div>
 
-  <!-- BESLENME EKLE POPUP MODALI -->
-  <!-- SONRAKİ BESLENME PLANI -->
-  <div id="planModalBackdrop" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-title">Bir sonraki beslenmeyi planladınız mı?</div>
-      <div class="plan-sub">Başlangıç: <b id="planBaseTime">--:--</b></div>
-      <div class="plan-row">
-        <button type="button" class="plan-step" data-planstep="-15">−15 dk</button>
-        <div class="plan-center">
-          <div class="plan-interval" id="planIntervalText">2 sa 30 dk</div>
-          <div class="plan-at" id="planAtText">→ saat --:--</div>
-        </div>
-        <button type="button" class="plan-step" data-planstep="15">+15 dk</button>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="modal-btn cancel" id="btnPlanSkip">Planlamadan Kaydet</button>
-        <button type="button" class="modal-btn confirm" id="btnPlanSave">Planla ve Kaydet</button>
-      </div>
-      <button type="button" class="plan-back" id="btnPlanBack">← Vazgeç, forma dön (kaydetme)</button>
-    </div>
-  </div>
-
   <!-- İLAÇ EKLE / DÜZENLE -->
   <div id="medModalBackdrop" class="modal-backdrop hidden">
     <div class="modal-box">
@@ -1643,66 +1702,6 @@
     </div>
   </div>
 
-  <div id="feedModalBackdrop" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-title" id="feedModalTitle">Beslenme Öğesi Ekle</div>
-
-      <div style="margin-bottom:12px;">
-        <label class="sec-title">Başlangıç Saati</label>
-        <button type="button" class="time-trigger-btn" id="btnOpenFeedItemTime" style="height:46px;font-size:18px;">14:36</button>
-      </div>
-
-      <div class="chip-grid cols-3" id="modalFeedKindGroup">
-        <button type="button" class="chip active" data-feedkind="meme">🤱 Meme</button>
-        <button type="button" class="chip" data-feedkind="mama">🍼 Mama</button>
-        <button type="button" class="chip" data-feedkind="sut">🥛 Sağılmış</button>
-      </div>
-
-      <div id="modalMemeFields" class="sub-box">
-        <label class="sec-title">Hangi Meme?</label>
-        <div class="chip-grid" id="modalSideGroup">
-          <button type="button" class="chip active" data-side="Sol">Sol Meme</button>
-          <button type="button" class="chip" data-side="Sağ">Sağ Meme</button>
-        </div>
-
-        <label class="sec-title" style="margin-top:12px;">Süre (dk)</label>
-        <div class="stepper">
-          <button type="button" class="step-btn" data-mstep="-1">-1</button>
-          <input type="text" id="modalSureInput" class="pad-input" value="15" readonly inputmode="none" tabindex="-1">
-          <button type="button" class="step-btn" data-mstep="1">+1</button>
-        </div>
-        <div class="quick-pills">
-          <button type="button" class="q-pill" data-msure="10">10 dk</button>
-          <button type="button" class="q-pill" data-msure="15">15 dk</button>
-          <button type="button" class="q-pill wide" id="btnSureNow">⏱ Bıraktı: süreyi güncelle</button>
-        </div>
-        <div id="feedModalHint" class="breast-hint"></div>
-        <div class="numpad hidden" id="surePad" style="margin-top:10px;"></div>
-      </div>
-
-      <div id="modalMlFields" class="sub-box hidden">
-        <label class="sec-title">Verilen Miktar (ml)</label>
-        <div class="stepper">
-          <button type="button" class="step-btn" data-mlstep="-5">-5</button>
-          <input type="text" id="modalMlInput" class="pad-input" value="15" readonly inputmode="none" tabindex="-1">
-          <button type="button" class="step-btn" data-mlstep="5">+5</button>
-        </div>
-        <div class="quick-pills">
-          <button type="button" class="q-pill" data-mml="15">15 ml</button>
-          <button type="button" class="q-pill" data-mml="30">30 ml</button>
-          <button type="button" class="q-pill" data-mml="45">45 ml</button>
-          <button type="button" class="q-pill" data-mml="60">60 ml</button>
-        </div>
-        <div class="numpad hidden" id="mlPad" style="margin-top:10px;"></div>
-      </div>
-
-      <div class="modal-actions">
-        <button type="button" class="modal-btn cancel" id="btnCancelFeedModal">İptal</button>
-        <button type="button" class="modal-btn confirm" id="btnConfirmFeedModal">Ekle</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     (function() {
       var ITEM_H = 36;
@@ -1726,8 +1725,6 @@
         tempHour: 12,
         tempMinute: 0,
         timeModalTarget: 'main',
-        modalItemHour: 12,
-        modalItemMinute: 0,
         nextBreast: '',
         breastTail: { side: '', minutes: 0 }, // sunucudan: son memede art arda geçen süre
         minBreast: 15,                        // bir meme en az kaç dk emzirilmeli
@@ -1741,9 +1738,8 @@
         feedItems: [],
         photoBase64: '',
         photoName: '',
-        modalFeedKind: 'meme',
-        editingFeedIdx: -1,       // -1: yeni öğe, >=0: o öğe düzenleniyor
-        modalSide: 'Sol',
+        ed: null,                 // formdaki kalem girişi: newEditor()
+        planMin: 150,             // sonraki beslenme, başlangıçtan kaç dk sonra; 0 = plan yok
 
         currentFiltered: [],      // sadece ekrandaki sayfanın kayıtları
         historyReqId: 0,
@@ -2054,6 +2050,7 @@
         var h = '';
         KIND_LIST.forEach(function(t) {
           if (!typeHasDraft(t)) return;
+          if (t === 'Beslenme' && runningItem()) { h += runCardHtml(runningItem(), true); return; }
           h += '<div class="draft-card"><span>✍️ Yarım kalan <b>' + KINDS[t].icon + ' ' + kindLabel(t) + '</b> kaydı</span>' +
             '<button type="button" class="ghost" data-draft-del="' + t + '">Sil</button>' +
             '<button type="button" data-newtype="' + t + '">Devam et</button></div>';
@@ -3021,14 +3018,10 @@
         var iso = $('olayTarih').value, yesterday = iso === shiftIso(isoOf(new Date()), -1);
         $('dateHint').textContent = yesterday && state.kayitTuru !== 'Doktor'
           ? '🌙 Dün ' + pad2(state.selectedHour) + ':' + pad2(state.selectedMinute) + ' olarak kaydedilecek.' : '';
-      }
-
-      function updateFeedItemTimeButton() {
-        var h = state.modalItemHour, m = state.modalItemMinute;
-        // Kaydın gününü ilk kalem belirler: düne denk geliyorsa burada da görünsün
-        var first = state.editingFeedIdx === 0 || !state.feedItems.length;
-        var dun = first && firstItemDay(h, m) === shiftIso(isoOf(new Date()), -1);
-        $('btnOpenFeedItemTime').textContent = (dun ? 'Dün ' : '') + pad2(h) + ':' + pad2(m);
+        // Saat zaten "şimdi" ise ya da ilk kalem belirliyorsa sıfırlama düğmesi gereksiz
+        $('btnNow').classList.toggle('hidden', !state.timeTouched || (state.kayitTuru === 'Beslenme' && state.feedItems.length > 0));
+        renderPlan();
+        renderStartBtn();
       }
 
       function buildWheel(colEl, count, isHour) {
@@ -3082,9 +3075,9 @@
         resetTimePad();
         state.timeModalTarget = targetType || 'main';
         if (state.timeModalTarget === 'feedItem') {
-          state.tempHour = state.modalItemHour;
-          state.tempMinute = state.modalItemMinute;
-          $('timeModalHeaderTitle').textContent = 'Öğe Başlangıç Saatini Seçin';
+          state.tempHour = state.ed.h;
+          state.tempMinute = state.ed.m;
+          $('timeModalHeaderTitle').textContent = 'Başlangıç Saatini Seçin';
         } else {
           state.tempHour = state.selectedHour;
           state.tempMinute = state.selectedMinute;
@@ -3175,9 +3168,8 @@
         if (m > 59) m = 59;
 
         if (state.timeModalTarget === 'feedItem') {
-          state.modalItemHour = h;
-          state.modalItemMinute = m;
-          updateFeedItemTimeButton();
+          state.ed.h = h; state.ed.m = m; state.ed.touched = true;
+          renderEditor();
         } else {
           var day = dayForTime(h, m);
           state.selectedHour = h;
@@ -3282,7 +3274,7 @@
           if (valPad.fresh) { el.value = k; valPad.fresh = false; }
           else if (String(el.value).length < 3) el.value = String(el.value) + k;
         }
-        if (valPad.input === 'modalSureInput') updateBreastHint();
+        renderEditor();
       }
 
       buildNumpad($('timePad'), 'Tamam');
@@ -3291,21 +3283,49 @@
 
       /* ---------------- BESLENME KALEMLERİ ---------------- */
 
-      function setModalKind(kind) {
-        state.modalFeedKind = kind;
-        var kindBtns = $('modalFeedKindGroup').getElementsByTagName('button');
-        for (var k = 0; k < kindBtns.length; k++) {
-          kindBtns[k].classList.toggle('active', kindBtns[k].getAttribute('data-feedkind') === kind);
-        }
-        $('modalMemeFields').classList.toggle('hidden', kind !== 'meme');
-        $('modalMlFields').classList.toggle('hidden', kind === 'meme');
+      // kind/side: seçilen çeşit ve meme (side '' = sıradaki önerilir); idx: -1 yeni, >=0 o kalem düzenleniyor
+      // open: kalem varken giriş alanı açık mı; h/m: ilk kalem dışındakilerin başlangıcı (ilki formun saatini kullanır)
+      function newEditor() { return { kind: 'meme', side: '', idx: -1, open: false, h: 12, m: 0, touched: false }; }
+      state.ed = newEditor();
+
+      function resetEditor() {
+        closeValPad();
+        state.ed = newEditor();
+        $('edSure').value = ''; $('edMl').value = '';
+      }
+      function edIsFirst() { return state.ed.idx === 0 || !state.feedItems.length; }
+      function edBefore() { return state.ed.idx >= 0 ? state.feedItems.slice(0, state.ed.idx) : state.feedItems; }
+      function edSide() { return state.ed.side || nextBreastFor(edBefore()).side; }
+      function edFilled() { return $(state.ed.kind === 'meme' ? 'edSure' : 'edMl').value !== ''; }
+
+      function renderEditor() {
+        var ed = state.ed, n = state.feedItems.length, show = !n || ed.open, meme = ed.kind === 'meme', side = edSide();
+        $('feedEditor').classList.toggle('hidden', !show);
+        $('btnFeedAdd').classList.toggle('hidden', n ? ed.open : !edFilled());
+        $('edTitle').textContent = ed.idx >= 0 ? (ed.idx + 1) + '. kalemi düzenle' : n ? 'Başlangıç' : '';
+        $('btnEdTime').classList.toggle('hidden', edIsFirst());
+        $('btnEdTime').textContent = pad2(ed.h) + ':' + pad2(ed.m);
+        $('edActions').classList.toggle('hidden', !n);
+        $('btnEdOk').textContent = ed.idx >= 0 ? 'Güncelle' : 'Ekle';
+        $('edMeme').classList.toggle('hidden', !meme);
+        $('edMlBox').classList.toggle('hidden', meme);
+        var mark = function(sel, attr, val) {
+          Array.prototype.forEach.call(document.querySelectorAll(sel), function(b) { b.classList.toggle('active', b.getAttribute(attr) === val); });
+        };
+        mark('#edKindGroup .chip', 'data-feedkind', ed.kind);
+        mark('#edSideGroup .chip', 'data-side', side);
+        mark('#edMeme .q-pill', 'data-msure', $('edSure').value);
+        mark('#edMlBox .q-pill', 'data-mml', $('edMl').value);
+        renderStartBtn();
+        updateBreastHint();
       }
 
-      function setModalSide(side) {
-        state.modalSide = side;
-        var sideBtns = $('modalSideGroup').getElementsByTagName('button');
-        sideBtns[0].classList.toggle('active', side === 'Sol');
-        sideBtns[1].classList.toggle('active', side === 'Sağ');
+      // Saat elle seçildiyse emzirme o saatten beri sürüyor sayılır
+      function renderStartBtn() {
+        var ed = state.ed, first = edIsFirst(), touched = first ? state.timeTouched : ed.touched;
+        $('btnFeedStart').classList.toggle('hidden', ed.idx >= 0);
+        $('btnFeedStart').textContent = '▶ ' + edSide() + (touched
+          ? ': ' + pad2(first ? state.selectedHour : ed.h) + ':' + pad2(first ? state.selectedMinute : ed.m) + ' başladı' : ' şimdi başladı');
       }
 
       /* ---- Meme süresi kuralı: bir meme en az state.minBreast dk; yarım kalırsa sonraki emzirme onunla devam eder ---- */
@@ -3335,140 +3355,145 @@
       }
 
       function updateBreastHint() {
-        var el = $('feedModalHint');
-        if (state.modalFeedKind !== 'meme') { el.innerHTML = ''; return; }
-        var before = state.editingFeedIdx >= 0 ? state.feedItems.slice(0, state.editingFeedIdx) : state.feedItems;
-        var sug = nextBreastFor(before);
-        var min = state.minBreast;
-        var side = state.modalSide;
-        var sure = parseInt($('modalSureInput').value, 10) || 0;
-        var lines = [];
+        var sug = nextBreastFor(edBefore()), min = state.minBreast, side = edSide();
+        var sure = parseInt($('edSure').value, 10) || 0, lines = [];
         if (sug.partial) {
           lines.push('↩️ <b>' + sug.side + ' meme önceki emzirmede yarım kalmıştı</b> (' + sug.done + ' dk emzirildi, ' +
                      min + ' dk olması için ~' + sug.remaining + ' dk daha).');
         }
         var effective = sure + (sug.partial && side === sug.side ? sug.done : 0);
-        if (effective < min) {
+        if (sure && effective < min) {
           lines.push('<span class="warn">⏳ ' + side + ' memede toplam ' + effective + ' dk olacak, en az ' + min +
                      ' dk olmalı. Böyle kaydederseniz sonraki emzirme yine ' + side + ' memeyle başlar.</span>');
-        } else {
+        } else if (sure) {
           var other = side === 'Sol' ? 'Sağ' : 'Sol';
           lines.push('<span class="ok">✓ ' + side + ' meme yeterince emzirilmiş olacak (toplam ' + effective +
                      ' dk). Sonraki emzirme ' + other + ' memeyle başlar.</span>');
         }
-        el.innerHTML = lines.join('<br>');
+        $('edHint').innerHTML = lines.join('<br>');
       }
 
-      // Var olan bir öğeyi düzenlemek için modalı doldurarak aç
-      function openFeedModalForEdit(idx) {
+      function editFeed(idx) {
         var it = state.feedItems[idx];
         if (!it) return;
-        closeValPad();
-        state.editingFeedIdx = idx;
-        state.modalItemHour = it.hour;
-        state.modalItemMinute = it.minute;
-        updateFeedItemTimeButton();
-        setModalKind(it.kind);
-        setModalSide(it.kind === 'meme' ? it.meme : (state.nextBreast || 'Sol'));
-        $('modalSureInput').value = it.kind === 'meme' ? it.sure : 15;
-        $('modalMlInput').value = it.kind !== 'meme' ? it.ml : 15;
-        $('feedModalTitle').textContent = (idx + 1) + '. Öğeyi Düzenle';
-        $('btnConfirmFeedModal').textContent = 'Kaydet';
-        updateBreastHint();
-        showModal('feedModalBackdrop');
+        resetEditor();
+        state.ed = { kind: it.kind, side: it.meme || '', idx: idx, open: true, h: it.hour, m: it.minute, touched: true };
+        if (it.kind !== 'meme') $('edMl').value = it.ml;
+        else if (!it.running) $('edSure').value = it.sure;
+        renderEditor();
       }
 
-      function openFeedModal() {
-        closeValPad();
-        state.editingFeedIdx = -1;
-        $('feedModalTitle').textContent = 'Beslenme Öğesi Ekle';
-        $('btnConfirmFeedModal').textContent = 'Ekle';
-        // Sıradaki meme: yarım kalan varsa o, yoksa diğer taraf; süre: kalan süre ya da en az süre
-        var sug = nextBreastFor(state.feedItems);
-        state.modalSide = sug.side;
-        state.modalFeedKind = 'meme';
+      // Yeni kalem: süren emzirme varsa önce biter; formda doldurulmuş kalem varsa önce eklenir
+      function addFeed() {
+        if (!stopRunning()) return;
+        if (!state.feedItems.length && !commitEditor()) return;
+        resetEditor();
+        var prev = state.feedItems[state.feedItems.length - 1];
+        var end = prev.hour * 60 + prev.minute + (prev.kind === 'meme' ? prev.sure : 0);
+        state.ed.open = true;
+        state.ed.h = Math.floor(end / 60) % 24; state.ed.m = end % 60;
+        renderEditor();
+      }
 
-        if (state.feedItems.length === 0) {
+      function pushItem(item, h, m) {
+        item.hour = h; item.minute = m; item.startTime = pad2(h) + ':' + pad2(m);
+        if (!state.feedItems.length) state.feedDate = $('olayTarih').value;
+        state.feedItems.push(item);
+      }
+
+      function commitEditor() {
+        var ed = state.ed, old = state.feedItems[ed.idx], item = { kind: ed.kind }, v;
+        if (ed.kind === 'meme') {
+          v = parseInt($('edSure').value, 10);
+          item.meme = edSide();
+          if (isNaN(v) && old && old.running) { item.sure = 0; item.running = true; }
+          else if (isNaN(v)) { alert('Süreyi girin ya da "başladı" düğmesine dokunun.'); return false; }
+          else if (v < 1 || v > 120) { alert('Süre 1–120 dk arasında olmalı.'); return false; }
+          else item.sure = v;
+        } else {
+          v = parseInt($('edMl').value, 10);
+          if (isNaN(v) || v < 1 || v > 500) { alert('Miktar 1–500 ml arasında olmalı.'); return false; }
+          item.ml = v;
+        }
+        if (old) {
+          var h = ed.idx ? ed.h : old.hour, m = ed.idx ? ed.m : old.minute;   // ilk kalemin saati formun saatinden değişir
+          item.hour = h; item.minute = m; item.startTime = pad2(h) + ':' + pad2(m);
+          state.feedItems[ed.idx] = item;
+        } else if (state.feedItems.length) pushItem(item, ed.h, ed.m);
+        else {
           if (!state.timeTouched) setNow(true);
-          state.modalItemHour = state.selectedHour;
-          state.modalItemMinute = state.selectedMinute;
-        } else {
-          var prev = state.feedItems[state.feedItems.length - 1];
-          var totalMins = prev.hour * 60 + prev.minute + (prev.kind === 'meme' ? prev.sure : 0);
-          state.modalItemHour = Math.floor(totalMins / 60) % 24;
-          state.modalItemMinute = totalMins % 60;
+          pushItem(item, state.selectedHour, state.selectedMinute);
         }
-        updateFeedItemTimeButton();
-
-        setModalKind('meme');
-        setModalSide(state.modalSide);
-        $('modalSureInput').value = sug.partial ? sug.remaining : state.minBreast;
-        $('modalMlInput').value = 15;
-        updateBreastHint();
-        showModal('feedModalBackdrop');
-      }
-
-      function closeFeedModal() {
-        blurActive();
-        closeValPad();
-        state.editingFeedIdx = -1;
-        hideModal('feedModalBackdrop');
-      }
-
-      // "Bıraktı": süre = kalemin başlangıcından şu ana kadar geçen dakika
-      function minutesSince(hour, minute) {
-        var now = new Date(), d = (now.getHours() * 60 + now.getMinutes()) - (hour * 60 + minute);
-        if (d < 0) d += 1440;   // gece yarısını geçti
-        return Math.max(1, d);
-      }
-
-      function sureNowModal() {
-        closeValPad();
-        var d = minutesSince(state.modalItemHour, state.modalItemMinute);
-        if (d > 120) { alert('Başlangıçtan bu yana ' + durText(d) + ' geçmiş; süre en fazla 120 dk olabilir. Başlangıç saatini kontrol edin.'); return; }
-        $('modalSureInput').value = d;
-        updateBreastHint();
-      }
-
-      function sureNowItem(idx) {
-        var it = state.feedItems[idx];
-        if (!it || it.kind !== 'meme') return;
-        var d = minutesSince(it.hour, it.minute);
-        if (d > 120) { alert('Başlangıçtan bu yana ' + durText(d) + ' geçmiş; süre en fazla 120 dk olabilir.'); return; }
-        it.sure = d;
-        renderFeedItems();
-        saveDraftNow();
-        showToast(it.meme + ' meme: ' + d + ' dk');
-      }
-
-      function confirmFeedModal() {
-        var timeStr = pad2(state.modalItemHour) + ':' + pad2(state.modalItemMinute);
-        var item = { hour: state.modalItemHour, minute: state.modalItemMinute, startTime: timeStr };
-
-        if (state.modalFeedKind === 'meme') {
-          var sure = parseInt($('modalSureInput').value, 10);
-          if (isNaN(sure) || sure < 1 || sure > 120) { alert('Süre 1–120 dk arasında olmalı.'); return; }
-          item.kind = 'meme'; item.meme = state.modalSide; item.sure = sure;
-        } else {
-          var ml = parseInt($('modalMlInput').value, 10);
-          if (isNaN(ml) || ml < 1 || ml > 500) { alert('Miktar 1–500 ml arasında olmalı.'); return; }
-          item.kind = state.modalFeedKind; item.ml = ml;
-        }
-        if (state.editingFeedIdx === 0 || !state.feedItems.length) state.feedDate = firstItemDay(item.hour, item.minute);
-        if (state.editingFeedIdx >= 0 && state.editingFeedIdx < state.feedItems.length) {
-          state.feedItems[state.editingFeedIdx] = item;
-        } else {
-          state.feedItems.push(item);
-        }
+        resetEditor();
         syncMainTimeToFirstItem();
         renderFeedItems();
-        closeFeedModal();
+        return true;
       }
 
-      // İlk kalemin günü: saati değişmediyse aynı gün kalır, değiştiyse yeniden bulunur
-      function firstItemDay(h, m) {
-        var it = state.feedItems[0];
-        return it && state.feedDate && it.hour === h && it.minute === m ? state.feedDate : dayForTime(h, m);
+      /* ---- Süren emzirme: başlangıç hemen taslağa yazılır, süre saatten hesaplanır ---- */
+
+      function runningItem() { return state.feedItems.filter(function(it) { return it.running; })[0]; }
+
+      function startFeed() {
+        var ed = state.ed, side = edSide(), now = new Date(), h = now.getHours(), m = now.getMinutes();
+        if (!state.feedItems.length) {
+          if (!state.timeTouched) setNow(true);
+          h = state.selectedHour; m = state.selectedMinute;
+        } else if (ed.touched) { h = ed.h; m = ed.m; }
+        pushItem({ kind: 'meme', meme: side, sure: 0, running: true }, h, m);
+        resetEditor();
+        syncMainTimeToFirstItem();
+        renderFeedItems();
+        saveDraftNow();
+      }
+
+      // Süren emzirmeyi bitirir. 120 dk'yı aştıysa süre tahmin edilmez, elle sorulur (false döner).
+      function stopRunning() {
+        var it = runningItem();
+        if (!it) return true;
+        var d = minutesSince(it.hour, it.minute);
+        if (d > 120) {
+          editFeed(state.feedItems.indexOf(it));
+          alert('Emzirme ' + durText(d) + ' önce başlamış görünüyor; süre en fazla 120 dk olabilir. Süreyi elle girin.');
+          return false;
+        }
+        it.sure = d;
+        delete it.running;
+        if (state.ed.idx >= 0) resetEditor();
+        renderFeedItems();
+        saveDraftNow();
+        return true;
+      }
+
+      function switchSide() {
+        var it = runningItem();
+        if (!it || !stopRunning()) return;
+        resetEditor();
+        state.ed.side = it.meme === 'Sol' ? 'Sağ' : 'Sol';
+        startFeed();
+      }
+
+      // home: ana sayfadaki kart formu açar, formdaki kart öbür memeye geçer
+      function runCardHtml(it, home) {
+        return '<div class="run-card"><small>🤱 ' + it.meme + ' meme · başlangıç ' + esc(it.startTime) + '</small>' +
+          '<strong data-run-min>' + durText(minutesSince(it.hour, it.minute)) + '</strong><div class="run-actions">' +
+          '<button type="button" class="stop" data-run-stop>Bıraktı</button>' +
+          (home ? '<button type="button" data-newtype="Beslenme">Formu aç</button>'
+                : '<button type="button" data-run-switch>' + (it.meme === 'Sol' ? 'Sağ' : 'Sol') + '’a geç</button>') + '</div></div>';
+      }
+
+      function tickRunning() {
+        var it = runningItem();
+        if (!it) return;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-run-min]'), function(el) { el.textContent = durText(minutesSince(it.hour, it.minute)); });
+      }
+      setInterval(tickRunning, 10000);
+
+      // Başlangıçtan şu ana kadar geçen dakika
+      function minutesSince(hour, minute) {
+        var now = new Date(), d = (now.getHours() * 60 + now.getMinutes()) - (hour * 60 + minute);
+        if (d < -60) d += 1440;   // gece yarısını geçti (birkaç dakika ileri seçilen saat geçmiş sayılmaz)
+        return Math.max(1, d);
       }
 
       // Beslenme kaydının olay günü ve saati = ilk kalemin başlangıcı
@@ -3485,10 +3510,10 @@
       function renderFeedItems() {
         var container = $('feedItemsContainer');
         container.innerHTML = '';
-        $('btnNow').classList.toggle('hidden', state.kayitTuru === 'Beslenme' && state.feedItems.length > 0);   // saati ilk kalem belirler
         for (var i = 0; i < state.feedItems.length; i++) {
           var item = state.feedItems[i];
           var titleText, subText;
+          if (item.running) { container.insertAdjacentHTML('beforeend', runCardHtml(item, false)); continue; }
           if (item.kind === 'meme') { titleText = '🕒 ' + item.startTime + ' — 🤱 ' + item.meme + ' Meme'; subText = item.sure + ' dakika'; }
           else if (item.kind === 'mama') { titleText = '🕒 ' + item.startTime + ' — 🍼 Mama'; subText = item.ml + ' ml'; }
           else { titleText = '🕒 ' + item.startTime + ' — 🥛 Sağılmış Anne Sütü'; subText = item.ml + ' ml'; }
@@ -3498,15 +3523,19 @@
           card.innerHTML =
             '<div class="feed-item-info" data-edit-feed="' + i + '"><strong>' + esc(titleText) + '</strong><span>' + esc(subText) + '</span></div>' +
             '<div class="feed-item-actions">' +
-              (item.kind === 'meme' ? '<button type="button" class="feed-now-btn" data-feed-now="' + i + '" title="Bıraktı: süreyi şimdiye göre güncelle">⏱</button>' : '') +
               '<button type="button" class="edit-item-btn" data-edit-feed="' + i + '">✏️</button>' +
               '<button type="button" class="remove-item-btn" data-remove-feed="' + i + '">✕</button>' +
             '</div>';
           container.appendChild(card);
         }
+        $('submitBtn').textContent = state.kayitTuru === 'Beslenme' && runningItem() ? 'Bitir ve kaydet' : 'Kaydet';
+        renderEditor();
+        renderNextFeed();
+        renderDateHint();
       }
 
       function removeFeedItem(idx) {
+        resetEditor();
         var old = state.feedItems.splice(idx, 1)[0], first = state.feedItems[0];
         // 23:55 silindi, sıradaki 00:10: kayıt ertesi güne geçer
         if (!first) state.feedDate = '';
@@ -3582,6 +3611,7 @@
         renderMeds();
         state.breastTail = { side: res.tailSide || res.lastBreast || '', minutes: Number(res.tailMinutes || 0) };
         if (Number(res.minBreastMin) > 0) state.minBreast = Number(res.minBreastMin);
+        renderEditor();   // önerilen meme değişmiş olabilir
 
       }
 
@@ -3712,8 +3742,8 @@
         $('submitBar').classList.remove('hidden');
         $('dateTitle').textContent = val === 'Doktor' ? 'Ziyaret tarihi' : 'Olay tarihi ve saati';
         $('btnOpenTimeModal').classList.toggle('hidden', val === 'Doktor');   // doktor ziyaretinde saat sorulmaz
-        $('btnNow').classList.toggle('hidden', val === 'Beslenme' && state.feedItems.length > 0);
         renderDateHint();
+        renderFeedItems();   // Kaydet düğmesinin yazısı türe bağlı
         if (currentTab === 'new') $('barTitle').textContent = newTitle();
       }
 
@@ -3955,9 +3985,7 @@
       document.addEventListener('click', function(e) {
         try {
           if (e.target && e.target.id === 'timeModalBackdrop') { closeTimeModal(); return; }
-          if (e.target && e.target.id === 'feedModalBackdrop') return;   // yanlış dokunuş girilenleri silmesin; İptal düğmesi var
           if (e.target && e.target.id === 'detailModalBackdrop') { if (!editDirty()) closeDetailModal(); return; }
-          if (e.target && e.target.id === 'planModalBackdrop') { cancelPlan(); return; }
           if (e.target && e.target.id === 'filterModalBackdrop') { hideModal('filterModalBackdrop'); return; }
           if (e.target && e.target.id === 'sortModalBackdrop') { hideModal('sortModalBackdrop'); return; }
           if (e.target && e.target.getAttribute && e.target.getAttribute('data-lightbox')) { openLightbox(e.target.src); return; }
@@ -3965,8 +3993,8 @@
 
           if (e.target && e.target.id === 'manualHour') { selectTimeField('h'); return; }
           if (e.target && e.target.id === 'manualMinute') { selectTimeField('m'); return; }
-          if (e.target && e.target.id === 'modalSureInput') { openValPad('modalSureInput', 'surePad'); return; }
-          if (e.target && e.target.id === 'modalMlInput') { openValPad('modalMlInput', 'mlPad'); return; }
+          if (e.target && e.target.id === 'edSure') { openValPad('edSure', 'surePad'); return; }
+          if (e.target && e.target.id === 'edMl') { openValPad('edMl', 'mlPad'); return; }
           var padBtn = findParentWithAttr(e.target, 'data-pad');
           if (padBtn) {
             var padId = padBtn.getAttribute('data-pad'), key = padBtn.getAttribute('data-key');
@@ -3975,7 +4003,7 @@
           }
 
           var editFeedEl = findParentWithAttr(e.target, 'data-edit-feed');
-          if (editFeedEl) { openFeedModalForEdit(Number(editFeedEl.getAttribute('data-edit-feed'))); return; }
+          if (editFeedEl) { editFeed(Number(editFeedEl.getAttribute('data-edit-feed'))); return; }
 
           var histCard = findParentHistCard(e.target);
           if (histCard) { openRecordDetail(Number(histCard.getAttribute('data-detail-idx'))); return; }
@@ -3992,8 +4020,9 @@
           if (target.id === 'btnStar') { toggleStar(); return; }
           if (target.hasAttribute('data-inbox')) { readInbox([target.getAttribute('data-inbox')]); return; }
           if (target.id === 'btnReadAll') { readInbox(inbox.map(function(n) { return n.id; })); return; }
-          if (target.id === 'btnSureNow') { sureNowModal(); return; }
-          if (target.hasAttribute('data-feed-now')) { sureNowItem(Number(target.getAttribute('data-feed-now'))); return; }
+          if (target.id === 'btnFeedStart') { startFeed(); return; }
+          if (target.hasAttribute('data-run-stop')) { stopRunning(); if (currentTab !== 'new') openNewRecord('Beslenme'); return; }
+          if (target.hasAttribute('data-run-switch')) { switchSide(); return; }
           if (target.id === 'btnFilter') { openFilter(); return; }
           if (target.id === 'btnFilterClear') { applyFilter({ kind: 'ALL' }); return; }
           if (target.id === 'btnFilterReset') { state.hfDraft = { kind: 'ALL' }; renderFilterSheet(); return; }
@@ -4046,14 +4075,8 @@
           if (target.hasAttribute('data-med-give')) { openMedRecord(target.getAttribute('data-med-give')); return; }
           if (target.hasAttribute('data-draft-del')) { deleteDraft(target.getAttribute('data-draft-del')); return; }
           if (target.hasAttribute('data-editplanstep')) { stepEditPlan(Number(target.getAttribute('data-editplanstep'))); return; }
-          if (target.hasAttribute('data-planstep')) {
-            plan.minutes = Math.min(12 * 60, Math.max(15, plan.minutes + Number(target.getAttribute('data-planstep'))));
-            renderPlan();
-            return;
-          }
-          if (target.id === 'btnPlanSave') { finishPlan(true); return; }
-          if (target.id === 'btnPlanSkip') { finishPlan(false); return; }
-          if (target.id === 'btnPlanBack') { cancelPlan(); return; }
+          if (target.hasAttribute('data-planstep')) { stepPlan(Number(target.getAttribute('data-planstep'))); return; }
+          if (target.id === 'btnPlanToggle') { state.planMin = state.planMin ? 0 : DEFAULT_PLAN_MIN; renderPlan(); return; }
           if (target.hasAttribute('data-ob-retry')) { outboxRetry(target.getAttribute('data-ob-retry')); return; }
           if (target.hasAttribute('data-ob-fix')) { outboxFix(target.getAttribute('data-ob-fix')); return; }
           if (target.hasAttribute('data-ob-del')) { outboxDelete(target.getAttribute('data-ob-del')); return; }
@@ -4097,50 +4120,27 @@
           if (target.id === 'btnNextPage') { if (state.currentPage < (state.totalPages || 1)) { state.currentPage++; loadHistory(true); } return; }
 
           if (target.id === 'btnOpenTimeModal') { openTimeModal('main'); return; }
-          if (target.id === 'btnOpenFeedItemTime') { openTimeModal('feedItem'); return; }
+          if (target.id === 'btnEdTime') { openTimeModal('feedItem'); return; }
           if (target.id === 'btnCancelTime') { closeTimeModal(); return; }
           if (target.id === 'btnConfirmTime') { confirmTimeModal(); return; }
-          if (target.id === 'btnOpenFeedModal') { openFeedModal(); return; }
-          if (target.id === 'btnCancelFeedModal') { closeFeedModal(); return; }
-          if (target.id === 'btnConfirmFeedModal') { confirmFeedModal(); return; }
+          if (target.id === 'btnFeedAdd') { addFeed(); return; }
+          if (target.id === 'btnEdCancel') { resetEditor(); renderEditor(); return; }
+          if (target.id === 'btnEdOk') { commitEditor(); return; }
           if (target.id === 'btnNow') { setNow(); return; }
           if (target.id === 'submitBtn') { submitForm(); return; }
           if (target.id === 'btnRemovePhoto') { clearPhoto(); return; }
 
-          if (target.hasAttribute('data-feedkind')) {
+          if (target.hasAttribute('data-feedkind')) { closeValPad(); state.ed.kind = target.getAttribute('data-feedkind'); renderEditor(); return; }
+          if (target.hasAttribute('data-side')) { state.ed.side = target.getAttribute('data-side'); renderEditor(); return; }
+          if (target.hasAttribute('data-msure')) { closeValPad(); $('edSure').value = target.getAttribute('data-msure'); renderEditor(); return; }
+          if (target.hasAttribute('data-mml')) { closeValPad(); $('edMl').value = target.getAttribute('data-mml'); renderEditor(); return; }
+          if (target.hasAttribute('data-mstep') || target.hasAttribute('data-mlstep')) {
             closeValPad();
-            var fk = target.getAttribute('data-feedkind');
-            state.modalFeedKind = fk;
-            setActiveChip($('modalFeedKindGroup'), target);
-            $('modalMemeFields').classList.toggle('hidden', fk !== 'meme');
-            $('modalMlFields').classList.toggle('hidden', fk === 'meme');
-            updateBreastHint();
+            var stepEl = $(target.hasAttribute('data-mstep') ? 'edSure' : 'edMl'), cur = parseInt(stepEl.value, 10);
+            stepEl.value = isNaN(cur) ? 15 : Math.max(1, cur + Number(target.getAttribute('data-mstep') || target.getAttribute('data-mlstep')));
+            renderEditor();
             return;
           }
-          if (target.hasAttribute('data-side')) {
-            state.modalSide = target.getAttribute('data-side');
-            setActiveChip($('modalSideGroup'), target);
-            updateBreastHint();
-            return;
-          }
-          if (target.hasAttribute('data-mstep') || target.hasAttribute('data-msure') ||
-              target.hasAttribute('data-mlstep') || target.hasAttribute('data-mml') ||
-              target.hasAttribute('data-feedkind')) {
-            closeValPad();
-          }
-          if (target.hasAttribute('data-mstep')) {
-            var sEl = $('modalSureInput');
-            sEl.value = Math.max(1, (parseInt(sEl.value, 10) || 15) + Number(target.getAttribute('data-mstep')));
-            updateBreastHint();
-            return;
-          }
-          if (target.hasAttribute('data-msure')) { $('modalSureInput').value = target.getAttribute('data-msure'); updateBreastHint(); return; }
-          if (target.hasAttribute('data-mlstep')) {
-            var mlEl = $('modalMlInput');
-            mlEl.value = Math.max(1, (parseInt(mlEl.value, 10) || 15) + Number(target.getAttribute('data-mlstep')));
-            return;
-          }
-          if (target.hasAttribute('data-mml')) { $('modalMlInput').value = target.getAttribute('data-mml'); return; }
 
           if (target.hasAttribute('data-remove-feed')) { removeFeedItem(Number(target.getAttribute('data-remove-feed'))); return; }
 
@@ -4189,11 +4189,9 @@
         // Android geri tuşu: önce açık pencere/menüyü kapat, sonra önceki sekmeye dön
         if (fabOpen() || anyModalOpen()) {
           closeFab();
-          if (openModals.planModalBackdrop) cancelPlan();
           if (openModals.filterModalBackdrop) hideModal('filterModalBackdrop');
           if (openModals.sortModalBackdrop) hideModal('sortModalBackdrop');
           if (openModals.timeModalBackdrop) closeTimeModal();
-          if (openModals.feedModalBackdrop) closeFeedModal();
           if (openModals.detailModalBackdrop && (!editDirty() || confirm('Değişiklikler kaydedilmeden kapatılsın mı?'))) closeDetailModal();
           if (openModals.medModalBackdrop) hideModal('medModalBackdrop');
           try { history.pushState({ tab: currentTab }, ''); } catch (err) {}
@@ -4221,6 +4219,7 @@
         if (!state.timeTouched && Date.now() - state.lastAutoTime > 60000) setNow(true);
         loadStatus();
         flushOutbox();
+        tickRunning();
       });
 
       /* ---------------- KAYDET ---------------- */
@@ -4248,14 +4247,14 @@
         f.chips.forEach(function(k) { setChipValue(k, CHIP_DEFAULTS[k]); });
         f.texts.forEach(function(id) { $(id).value = ''; });
         delete state.draftTimes[type];
-        if (type === 'Beslenme') { state.feedItems = []; state.feedDate = ''; state.editingFeedIdx = -1; renderFeedItems(); }
+        if (type === 'Beslenme') { state.feedItems = []; state.feedDate = ''; state.planMin = DEFAULT_PLAN_MIN; resetEditor(); renderFeedItems(); }
         if (type === 'Bez') clearPhoto();
       }
 
       // Bu türde yarım kalmış (varsayılandan farklı) bir şey var mı?
       function typeHasDraft(type) {
         var f = KINDS[type];
-        if (type === 'Beslenme' && state.feedItems.length) return true;
+        if (type === 'Beslenme' && (state.feedItems.length || $('edSure').value || $('edMl').value)) return true;
         if (type === 'Bez' && state.photoBase64) return true;
         for (var i = 0; i < f.chips.length; i++) if (state[f.chips[i]] !== CHIP_DEFAULTS[f.chips[i]]) return true;
         for (var j = 0; j < f.texts.length; j++) if ($(f.texts[j]).value.trim()) return true;
@@ -4283,14 +4282,12 @@
         if (pending === 'Beslenme' && state.feedItems.length) syncMainTimeToFirstItem();
         else restoreTime(pending);
 
-        var btn = $('submitBtn');
-        btn.disabled = false;
-        btn.textContent = 'Kaydet';
+        $('submitBtn').disabled = false;
         if (pending) switchTab('new');
         else if (currentTab === 'new') history.back();   // formu açan sayfaya (ana sayfa) dön
         window.scrollTo(0, 0);
         saveDraftNow();
-        if (pending) setTimeout(function() { showToast('Yarım kalan ' + kindLabel(pending).toLocaleLowerCase('tr') + ' kaydınız duruyor ✍️'); }, 2200);
+        if (pending && !runningItem()) setTimeout(function() { showToast('Yarım kalan ' + kindLabel(pending).toLocaleLowerCase('tr') + ' kaydınız duruyor ✍️'); }, 2200);
       }
 
       /* ---------------- TASLAK (telefonda saklanır) ---------------- */
@@ -4301,6 +4298,7 @@
         clearTimeout(draftTimer);
         var d = { v: 2, at: Date.now(), kayitTuru: state.kayitTuru, onForm: currentTab === 'new', chips: {}, texts: {},
                   feedItems: state.feedItems, feedDate: state.feedDate, dateTouched: state.dateTouched, draftTimes: state.draftTimes,
+                  ed: state.ed, edSure: $('edSure').value, edMl: $('edMl').value, planMin: state.planMin,
                   timeTouched: state.timeTouched, date: $('olayTarih').value, h: state.selectedHour, m: state.selectedMinute,
                   photo: state.photoBase64, photoName: state.photoName };
         var empty = !state.kayitTuru;
@@ -4334,6 +4332,8 @@
         state.feedItems = d.feedItems || [];
         state.feedDate = state.feedItems.length ? d.feedDate || '' : '';
         state.draftTimes = d.draftTimes || {};
+        if (d.ed) { state.ed = d.ed; $('edSure').value = d.edSure || ''; $('edMl').value = d.edMl || ''; }
+        if (d.planMin >= 0) state.planMin = d.planMin;
         renderFeedItems();
         syncSubBoxes();
         if (d.photo) {
@@ -4351,14 +4351,13 @@
           state.dateTouched = !!d.dateTouched;
           updateTriggerButton();
         }
-        if (reopen) { switchTab('new'); showToast('Yarım kalan kaydınız geri yüklendi ✍️'); }
+        if (reopen) { switchTab('new'); if (!runningItem()) showToast('Yarım kalan kaydınız geri yüklendi ✍️'); }
         else renderDrafts();
       }
 
       /* ---------------- SONRAKİ BESLENME PLANI ---------------- */
 
       var DEFAULT_PLAN_MIN = 150; // 2,5 saat
-      var plan = { base: null, minutes: DEFAULT_PLAN_MIN, payload: null };
 
       function durText(min) {
         var h = Math.floor(min / 60), m = min % 60;
@@ -4378,34 +4377,20 @@
         return t;
       }
 
+      // Formdaki plan: 0 = plan yok; saat = beslenmenin başlangıcı + süre
       function renderPlan() {
-        $('planIntervalText').textContent = durText(plan.minutes);
-        $('planAtText').textContent = '→ saat ' + clockText(new Date(plan.base.getTime() + plan.minutes * 60000));
+        var m = state.planMin, iso = $('olayTarih').value;
+        $('planIntervalText').textContent = m ? durText(m) : 'Plan yok';
+        $('btnPlanToggle').textContent = m ? 'Plan yapma' : 'Plan yap';
+        if (!m || !iso) { $('planAtText').textContent = ''; return; }
+        var at = localTs(iso, state.selectedHour, state.selectedMinute) + m * 60000;
+        $('planAtText').textContent = '→ saat ' + clockText(new Date(at)) + (at < Date.now() ? ' (geçti)' : '');
       }
 
-      function openPlanModal(payload) {
-        var p = payload.olayZamani.split('T'), dp = p[0].split('-'), tp = p[1].split(':');
-        plan.base = new Date(Number(dp[0]), Number(dp[1]) - 1, Number(dp[2]), Number(tp[0]), Number(tp[1]));
-        plan.minutes = DEFAULT_PLAN_MIN;
-        plan.payload = payload;
-        $('planBaseTime').textContent = clockText(plan.base);
+      function stepPlan(d) {
+        var m = state.planMin;
+        state.planMin = !m ? (d > 0 ? DEFAULT_PLAN_MIN : 0) : m + d < 15 ? 0 : Math.min(12 * 60, m + d);
         renderPlan();
-        showModal('planModalBackdrop');
-      }
-
-      // Yanlışlıkla KAYDET'e basıldıysa: hiçbir şey kaydetmeden forma dön
-      function cancelPlan() {
-        plan.payload = null;
-        hideModal('planModalBackdrop');
-      }
-
-      function finishPlan(withPlan) {
-        var payload = plan.payload;
-        if (!payload) return;
-        plan.payload = null;
-        if (withPlan) payload.nextFeedMin = plan.minutes;
-        hideModal('planModalBackdrop');
-        sendRecord(payload);
       }
 
       // Bilgi kartındaki "sonraki beslenmeye kalan" satırı; her dakika yenilenir
@@ -4413,7 +4398,7 @@
 
       function renderNextFeed() {
         var banner = $('nextFeedBanner');
-        if (!nextFeedTs) { banner.classList.add('hidden'); return; }
+        if (!nextFeedTs || runningItem()) { banner.classList.add('hidden'); return; }
         var diffMin = Math.round((nextFeedTs - Date.now()) / 60000);
         banner.classList.remove('hidden');
         banner.classList.toggle('soon', diffMin >= 0 && diffMin <= 15);
@@ -4430,7 +4415,11 @@
         if (!k) { alert('Lütfen olay tipi seçin.'); return; }
         var isBez = k === 'Bez', isBeslenme = k === 'Beslenme';
 
-        if (isBeslenme && state.feedItems.length === 0) { alert('Lütfen "+ Beslenme Ekle" ile en az bir öğe ekleyin.'); return; }
+        if (isBeslenme) {
+          closeValPad();
+          if ((!state.feedItems.length || state.ed.idx >= 0 || (state.ed.open && edFilled())) && !commitEditor()) return;
+          if (!stopRunning()) return;
+        }
         var finalIlac = '';
         if (k === 'İlaç') {
           finalIlac = state.ilacSecimi === 'Diğer' ? $('ilacDigerText').value.trim() : state.ilacSecimi;
@@ -4485,7 +4474,7 @@
         };
         payload.kind = k;   // kuyruk ve taslak için (sunucu kullanmaz)
 
-        if (isBeslenme) { openPlanModal(payload); return; }
+        if (isBeslenme && state.planMin) payload.nextFeedMin = state.planMin;
         sendRecord(payload);
       }
 
@@ -4620,6 +4609,7 @@
             return { kind: it.kind, meme: it.meme, sure: it.sure, ml: it.ml, startTime: it.startTime, hour: Number(s[0]), minute: Number(s[1]) };
           });
           state.feedDate = t[0];
+          state.planMin = Number(p.nextFeedMin) || 0;
         } else if (k === 'İlaç') {
           var listed = medList.some(function(m) { return m.name === p.ilac; });
           setChipValue('ilacSecimi', listed ? p.ilac : 'Diğer');

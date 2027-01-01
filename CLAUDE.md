@@ -84,6 +84,7 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
   Beslenmenin günü `state.feedDate`'te (ilk kalem) tutulur, taslakta da saklanır. Düzenlemede `syncEditDay()`.
 - Beslenme formu tek sayfa (ayrı pencere yok): kalem girişi (`state.ed`, `renderEditor`), sonraki beslenme planı (`state.planMin`, 0 = plan yok) ve not.
   "▶ Sol şimdi başladı" kalemi `running: true` ile hemen taslağa yazar; süre saatten hesaplanır, "Bıraktı" / öbür memeye geç / "Bitir ve kaydet" durdurur.
+  "Ara ver" / "Devam et" aynı kalemi sürdürür (`pausedAt`, `pausedMs`, sadece taslakta); ara süreye ve 30 dk sınırına sayılmaz.
   Ana sayfada sayaç kartı görünür (sadece bu telefonda). 30 dk'yı aşarsa bitirirken süre sorulur (geçen süre hazır, 120 dk üstünde boş); "Daha önce bıraktı" ile her an düzeltilir. "Yanlış başladı, sil" (ana sayfada da) sadece süren kalemi siler. Süre ve ml boş gelir: ölçülmemiş değer kaydedilmez.
 - İlaç planı: gerektiğinde / günde X kez / X günde 1 / X bezde 1; sayı, başlangıç günü ve saat kullanıcıdan.
   Bezle takip edilenler (ör. pişik kremi) ana sayfada ayrı şeritte "son verilişten beri X bez".
@@ -92,6 +93,8 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 - Kaydet'te `checkRecord` (logic.js `buildRecord`) sunucu kurallarını önceden dener; yine de gönderilemeyen kayıt "Düzelt" ile formda açılır.
 - Elle seçilen saat kendi türünün taslağında kalır (`draftTimes`), başka kayda geçmez.
 - Geçmiş canlı yenilenince kaydırma korunur; sadece sayfa/filtre/sıralama değişince başa döner (`loadHistory(true)`).
+- Ana sayfa: Son Beslenme ve Son Bez kutuları yan yana; "Bugün" şeridi (`renderDayStrip`, veri `computeStatus().today`) 24 saatte beslenme, kaka, çiş.
+  İlaçta "Verdim" o anki saatle hemen kaydeder (`giveMed`), 8 sn "Geri al" görünür (`undoRecord`); kuyruktaki verişler de verilmiş sayılır.
 - Bildirim: sadece beslenme hatırlatması (bez bildirimi kaldırıldı).
 - Telefonda sayı girişi uygulamanın kendi tuş takımıyla (sistem klavyesi açılmaz); tarih GG/AA/YYYY.
 - Yarım kalan form taslağı telefonda saklanır (12 saat, `bebek_taslak_v2`); kayıt gönderimi kuyrukla arka planda (internetsiz de çalışır).

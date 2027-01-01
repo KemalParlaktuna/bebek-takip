@@ -76,7 +76,7 @@
     .med-row.given .med-name { color: var(--muted); font-weight: 600; }
     .med-row.due .med-when { color: var(--warn-fg); font-weight: 800; }
     .med-row.late .med-when { color: var(--bad-fg); font-weight: 800; }
-    .med-give { padding: 7px 10px; border-radius: 10px; border: none; background: var(--primary); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .med-give { min-height: 44px; padding: 7px 14px; border-radius: 10px; border: none; background: var(--primary); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
     .med-set-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--soft); }
     .med-set-row div { flex: 1; min-width: 0; }
     .med-set-row small { display: block; color: var(--muted); }
@@ -1049,6 +1049,9 @@
     .run-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .run-actions button { min-height: 48px; border-radius: 12px; border: 1.5px solid var(--primary); background: var(--card); color: var(--tint-fg); font-size: 15px; font-weight: 700; cursor: pointer; }
     .run-actions button.stop { background: var(--primary); color: #fff; }
+    .run-actions button.wide { grid-column: 1 / -1; }
+    .run-card.paused { border-style: dashed; }
+    .run-card .run-break { margin: -8px 0 12px; }
     .run-links { display: flex; gap: 8px; margin: 4px 0 -8px; }
     .plan-toggle { display: block; width: 100%; min-height: 44px; border: 0; background: none; color: var(--primary); font-size: 14px; font-weight: 700; cursor: pointer; }
 
@@ -1073,7 +1076,20 @@
     .hist-item.type-bez { background: var(--card); border-left-color: #d97706; }
     .hist-item.type-diger { background: var(--card); }
     .hist-item .star { color: #f59e0b; }
-    .status-bar { grid-template-columns: 1fr; }
+    .day-strip { grid-column: 1 / -1; background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .day-strip .tile-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .day-strip .tile-label b { color: var(--text); }
+    .day-strip svg { display: block; width: 100%; height: auto; }
+    .day-strip text { font-size: 10px; fill: var(--muted); font-family: inherit; }
+    .ds-band { fill: var(--soft); }
+    .ds-grid { stroke: var(--line); }
+    .ds-now { stroke: var(--danger); stroke-width: 1.5; }
+    .ds-legend { display: flex; gap: 14px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .ds-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; }
+    #diaperMeds { grid-column: 1 / -1; }
+    .undo-bar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav) + 44px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 14px; background: #0f172a; color: #fff; font-size: 15px; font-weight: 600; z-index: 890; box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+    .undo-bar.hidden { display: none; }
+    .undo-bar button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #334155; color: #fff; font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; }
 
     /* ---- Koyu temada renkli kutular ---- */
     .draft-card, .notify-hint, .outbox-bar.offline { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-line); }
@@ -1097,6 +1113,7 @@
 </head>
 <body>
 
+  <div id="undoBar" class="undo-bar no-print hidden" role="status"><span id="undoText"></span><button type="button" id="btnUndo">Geri al</button></div>
   <div id="toast" class="toast hidden">Kaydedildi 👶 Teşekkürler!</div>
 
   <!-- ÜST ALAN: ana sekmelerde kapak (ana sayfada profil, diğerlerinde sayfa adı); alt sayfalarda geri + başlık -->
@@ -1141,8 +1158,15 @@
         <span class="tile-time" id="stFeedTime"></span>
         <span class="status-sub" id="stFeedSub"></span>
       </div>
+      <div class="status-item tile-diaper">
+        <div class="tile-label">🧷 Son Bez</div>
+        <strong id="stDiaper">Yükleniyor...</strong>
+        <span class="tile-time" id="stDiaperTime"></span>
+        <span class="status-sub" id="stDiaperSub"></span>
+      </div>
       <div class="med-card hidden" id="medCard"></div>
       <div id="diaperMeds"></div>
+      <div class="day-strip hidden" id="dayStrip"></div>
     </div>
   </div>
 
@@ -1812,7 +1836,7 @@
       var BE = null, bePromise = null, signedIn = false;
       function backend() {
         if (!bePromise) {
-          bePromise = import('./firebase-app.js?v=42')  /* sürüm: tarayıcı önbelleğindeki eski modül kullanılmasın */.then(function(m) { m.init(CFG.FIREBASE); BE = m; return m; });
+          bePromise = import('./firebase-app.js?v=43')  /* sürüm: tarayıcı önbelleğindeki eski modül kullanılmasın */.then(function(m) { m.init(CFG.FIREBASE); BE = m; return m; });
           bePromise.catch(function() { bePromise = null; });
         }
         return bePromise;
@@ -1984,6 +2008,7 @@
         $('topIcons').classList.toggle('hidden', !main);
         $('barTitle').textContent = name === 'new' ? newTitle() : VIEWS[name].title;
         if (name === 'home') renderDrafts();
+        if (name === 'new') hideUndo();   // Kaydet düğmesini örtmesin
         window.scrollTo(0, 0);
         if (name === 'history') { state.currentPage = 1; loadHistory(true); }
         if (name === 'report') initReport();
@@ -3391,7 +3416,7 @@
         if (!state.feedItems.length && !commitEditor()) return;
         resetEditor();
         var prev = state.feedItems[state.feedItems.length - 1];
-        var end = prev.hour * 60 + prev.minute + (prev.kind === 'meme' ? prev.sure : 0);
+        var end = prev.hour * 60 + prev.minute + (prev.kind === 'meme' ? prev.sure + Math.round((prev.pausedMs || 0) / 60000) : 0);
         state.ed.open = true;
         state.ed.h = Math.floor(end / 60) % 24; state.ed.m = end % 60;
         renderEditor();
@@ -3408,7 +3433,7 @@
         if (ed.kind === 'meme') {
           v = parseInt($('edSure').value, 10);
           item.meme = edSide();
-          if (isNaN(v) && old && old.running) { item.sure = 0; item.running = true; }
+          if (isNaN(v) && old && old.running) { item.sure = 0; item.running = true; item.pausedAt = old.pausedAt; item.pausedMs = old.pausedMs; }
           else if (isNaN(v)) { alert('Süreyi girin ya da "başladı" düğmesine dokunun.'); return false; }
           else if (v < 1 || v > 120) { alert('Süre 1–120 dk arasında olmalı.'); return false; }
           else item.sure = v;
@@ -3455,15 +3480,33 @@
       function stopRunning() {
         var it = runningItem();
         if (!it) return true;
-        var d = minutesSince(it.hour, it.minute);
+        var d = fedMinutes(it);
         if (d > LONG_FEED_MIN) { fixRunning(d <= 120 ? d : ''); showToast('Süreyi kontrol edin'); return false; }
         it.sure = d;
         delete it.running;
+        delete it.pausedAt;
         if (state.ed.idx >= 0) resetEditor();
         renderFeedItems();
         saveDraftNow();
         return true;
       }
+
+      // Ara ver / devam et: aynı kalem sürer, ara süreye sayılmaz. pausedAt: süren aranın başı, pausedMs: biten araların toplamı
+      function togglePause() {
+        var it = runningItem();
+        if (!it) return;
+        if (it.pausedAt) { it.pausedMs = (it.pausedMs || 0) + Date.now() - it.pausedAt; delete it.pausedAt; }
+        else it.pausedAt = Date.now();
+        renderFeedItems();
+        renderDrafts();
+        saveDraftNow();
+      }
+
+      // Başlangıçtan beri emilen dakika, aralar hariç
+      function fedMinutes(it) {
+        return Math.max(1, minutesSince(it.hour, it.minute, it.pausedAt) - Math.round((it.pausedMs || 0) / 60000));
+      }
+      function breakText(it) { return '⏸ Ara verildi · ' + durText(Math.floor((Date.now() - it.pausedAt) / 60000)); }
 
       // "Daha önce bıraktı": gerçek süre elle girilir
       function fixRunning(minutes) {
@@ -3474,7 +3517,7 @@
       }
 
       function runningQuestion(it) {
-        var d = minutesSince(it.hour, it.minute), t = it.meme + ' meme ' + durText(d) + ' önce başladı. ';
+        var d = fedMinutes(it), t = it.meme + ' meme ' + durText(d) + (it.pausedAt || it.pausedMs ? ' emildi (aralar hariç). ' : ' önce başladı. ');
         return d > 120 ? t + 'Süre en fazla 120 dk olabilir, kaç dakika emdiğini girin.'
           : d > LONG_FEED_MIN ? t + 'Daha önce bıraktıysa süreyi düzeltin.' : it.meme + ' meme kaç dakika emildi?';
       }
@@ -3506,25 +3549,28 @@
 
       // home: ana sayfadaki kart formu açar, formdaki kart öbür memeye geçer
       function runCardHtml(it, home) {
-        return '<div class="run-card"><small>🤱 ' + it.meme + ' meme · başlangıç ' + esc(it.startTime) + '</small>' +
-          '<strong data-run-min>' + durText(minutesSince(it.hour, it.minute)) + '</strong><div class="run-actions">' +
-          '<button type="button" class="stop" data-run-stop>Bıraktı</button>' +
-          (home ? '<button type="button" data-newtype="Beslenme">Formu aç</button>'
-                : '<button type="button" data-run-switch>' + (it.meme === 'Sol' ? 'Sağ' : 'Sol') + '’a geç</button>') + '</div>' +
-          '<div class="run-links">' + (home ? '' : '<button type="button" class="plan-toggle" data-run-fix>Daha önce bıraktı</button>') +
+        var paused = !!it.pausedAt;
+        return '<div class="run-card' + (paused ? ' paused' : '') + '"><small>🤱 ' + it.meme + ' meme · başlangıç ' + esc(it.startTime) + '</small>' +
+          '<strong data-run-min>' + durText(fedMinutes(it)) + '</strong>' +
+          (paused ? '<small class="run-break" data-run-break>' + breakText(it) + '</small>' : '') + '<div class="run-actions">' +
+          '<button type="button"' + (paused ? ' class="stop"' : '') + ' data-run-pause>' + (paused ? '▶ Devam et' : '⏸ Ara ver') + '</button>' +
+          '<button type="button"' + (paused ? '' : ' class="stop"') + ' data-run-stop>Bıraktı</button>' +
+          (home ? '' : '<button type="button" class="wide" data-run-switch>' + (it.meme === 'Sol' ? 'Sağ' : 'Sol') + '’a geç</button>') + '</div>' +
+          '<div class="run-links">' + (home ? '<button type="button" class="plan-toggle" data-newtype="Beslenme">Formu aç</button>' : '<button type="button" class="plan-toggle" data-run-fix>Daha önce bıraktı</button>') +
           '<button type="button" class="plan-toggle" data-run-del>Yanlış başladı, sil</button></div></div>';
       }
 
       function tickRunning() {
         var it = runningItem();
         if (!it) return;
-        Array.prototype.forEach.call(document.querySelectorAll('[data-run-min]'), function(el) { el.textContent = durText(minutesSince(it.hour, it.minute)); });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-run-min]'), function(el) { el.textContent = durText(fedMinutes(it)); });
+        if (it.pausedAt) Array.prototype.forEach.call(document.querySelectorAll('[data-run-break]'), function(el) { el.textContent = breakText(it); });
       }
       setInterval(tickRunning, 10000);
 
-      // Başlangıçtan şu ana kadar geçen dakika
-      function minutesSince(hour, minute) {
-        var now = new Date(), d = (now.getHours() * 60 + now.getMinutes()) - (hour * 60 + minute);
+      // Başlangıçtan şu ana (ya da verilen ana) kadar geçen dakika
+      function minutesSince(hour, minute, until) {
+        var now = until ? new Date(until) : new Date(), d = (now.getHours() * 60 + now.getMinutes()) - (hour * 60 + minute);
         if (d < -60) d += 1440;   // gece yarısını geçti (birkaç dakika ileri seçilen saat geçmiş sayılmaz)
         return Math.max(1, d);
       }
@@ -3596,6 +3642,7 @@
       function agoText(ts) {
         var mins = Math.max(0, Math.floor((Date.now() - ts) / 60000));
         var days = Math.floor(mins / 1440);
+        if (!mins) return 'az önce';
         if (days >= 1) return days + ' gün önce';
         var h = Math.floor(mins / 60), m = mins % 60;
         if (h > 0 && m > 0) return h + ' sa ' + m + ' dk önce';
@@ -3616,8 +3663,50 @@
           var fa = res.lastFeedTs ? agoText(res.lastFeedTs) : res.feedAgo;
           setLast('stFeed', res.lastFeedTime, fa);
         }
+        if (res.lastDiaperTs) setLast('stDiaper', res.lastDiaperTime, agoText(res.lastDiaperTs));
       }
-      setInterval(function() { refreshAgo(); renderMeds(); }, 30000);
+      setInterval(function() {
+        refreshAgo(); renderMeds(); renderDayStrip();
+        if (lastStatus && lastStatus.today && lastStatus.today.iso !== istanbulNow().iso) loadStatus();   // gece yarısı: yeni gün
+      }, 30000);
+
+      // Kayıtların saat dilimi sabit UTC+3 (logic.js)
+      function istanbulNow() {
+        var d = new Date(Date.now() + 3 * 3600000);
+        return { iso: d.toISOString().slice(0, 10), m: d.getUTCHours() * 60 + d.getUTCMinutes() };
+      }
+
+      // Ana sayfa: bugünün beslenme, kaka ve çişleri tek satırlık 24 saatte (rapordaki çizelgenin telefona sığan hali)
+      function renderDayStrip() {
+        var box = $('dayStrip'), t = lastStatus && lastStatus.today, now = istanbulNow();
+        var ok = !!t && t.iso === now.iso;
+        box.classList.toggle('hidden', !ok);
+        if (!ok) return;
+        var LW = 52, W = 300, X = function(m) { return LW + Math.min(1440, m) / 1440 * W; };
+        var LANES = { feed: 26, poop: 48, pee: 68 }, used = {};
+        var o = '<svg viewBox="0 0 360 80" role="img" aria-label="Bugünün beslenme, kaka ve çiş çizelgesi">';
+        for (var h = 0; h <= 24; h += 6) {
+          o += '<line class="ds-grid" x1="' + X(h * 60) + '" x2="' + X(h * 60) + '" y1="16" y2="78"/>' +
+               '<text x="' + X(h * 60) + '" y="10" text-anchor="middle">' + pad2(h) + '</text>';
+        }
+        o += '<rect class="ds-band" x="' + LW + '" y="19" width="' + W + '" height="14" rx="3"/>' +
+             '<text x="0" y="30">Beslenme</text><text x="0" y="52">Kaka</text><text x="0" y="72">Çiş</text>';
+        prepareTimeline(t.timeline || []).forEach(function(e) {
+          var x = X(e.m);
+          if (e.t === 'meme') { used.meme = 1; o += '<rect x="' + x + '" y="19" width="' + Math.max(4, X(e.m + e.dur) - x) + '" height="14" rx="2" fill="' + TL.meme.color + '"/>'; }
+          else if (e.t !== 'bez') { used[e.t] = 1; o += bottleShape(e.t, x, LANES.feed); }
+          else {
+            if (e.dirty) o += poopShape('', poopFill(e.ck), x, LANES.poop);
+            if (e.wet) o += tickMark(x, LANES.pee);
+            if (!e.dirty && !e.wet) o += crossMark(x, LANES.pee);   // kuru bez
+          }
+        });
+        o += '<line class="ds-now" x1="' + X(now.m) + '" x2="' + X(now.m) + '" y1="14" y2="78"/></svg>';
+        var legend = used.mama || used.sut ? '<div class="ds-legend">' + ['meme', 'mama', 'sut'].filter(function(k) { return used[k]; }).map(function(k) {
+          return '<span><i style="background:' + TL[k].color + '"></i>' + TL[k].label + '</span>';
+        }).join('') + '</div>' : '';
+        box.innerHTML = '<div class="tile-label"><span>Bugün</span><b>' + t.feeds + ' beslenme · ' + t.dirty + ' kaka · ' + t.wet + ' çiş</b></div>' + o + legend;
+      }
 
       function renderStatus(res, fromCache) {
         if (!res) return;
@@ -3637,6 +3726,9 @@
           setLast('stFeed', 'Henüz kayıt yok', '');
           feedSub.textContent = '';
         }
+        if (!res.lastDiaperTs && res.today) setLast('stDiaper', 'Henüz kayıt yok', '');
+        $('stDiaperSub').textContent = res.lastDiaper || '';
+        renderDayStrip();
         state.nextBreast = res.nextBreast || '';
         nextFeedTs = Number(res.nextFeedTs || 0);
         renderNextFeed();
@@ -3649,7 +3741,7 @@
       }
 
       function statusFailed(err) {
-        $('stFeed').textContent = '-';
+        $('stFeed').textContent = $('stDiaper').textContent = '-';
         showError('Durum yüklenemedi: ' + errMsg(err));
       }
 
@@ -3823,7 +3915,9 @@
       // Ana sayfa: bugünkü dozlar
       function renderMeds() {
         var card = $('medCard');
-        var all = BE && lastStatus ? BE.medDoses(medList, lastStatus.medEvents || [], Date.now(), lastStatus.diaperTimes || [], lastStatus.creamTimes || []) : [];
+        // Henüz gönderilmemiş verişler de sayılır: internetsizken "Verdim" tekrar görünmesin
+        var waiting = readOutbox().filter(function(x) { return !x.err && x.p.ilac; }).map(function(x) { return { med: x.p.ilac, at: Date.parse(x.p.olayZamani + ':00+03:00') }; });
+        var all = BE && lastStatus ? BE.medDoses(medList, (lastStatus.medEvents || []).concat(waiting), Date.now(), lastStatus.diaperTimes || [], lastStatus.creamTimes || []) : [];
         // Bezle takip edilenler krem sayacı gibi ayrı şeritte: "son verilişten beri X bez"
         $('diaperMeds').innerHTML = all.filter(function(d) { return !d.time; }).map(function(d) {
           var due = d.state !== 'upcoming';
@@ -3837,22 +3931,51 @@
         if (!doses.length) return;
         var worst = doses.some(function(d) { return d.state === 'late'; }) ? 'late' : doses.some(function(d) { return d.state === 'due'; }) ? 'due' : '';
         card.className = 'med-card' + (worst ? ' ' + worst : '');
-        card.innerHTML = '<div class="tile-label">💊 Bugünkü ilaçlar</div>' + doses.map(function(d) {
+        card.innerHTML = '<div class="tile-label">💊 Bugünkü ilaçlar</div>' + doses.map(function(d, i) {
+          // Düğme ilacın en son bekleyen dozunda: şimdi verilen ilaç atlanmış eski doza sayılmaz, orada kalan düğme çift kayıt yaptırır
+          var later = doses.slice(i + 1).some(function(x) { return x.name === d.name && x.state !== 'upcoming'; });
           var when;
           if (d.state === 'given') when = '✓ ' + d.givenTime + "'da verildi";
           else when = d.time;   // yaklaşınca sarı, geçince kırmızı (CSS)
           return '<div class="med-row ' + d.state + '"><span class="med-name">' + esc(d.name) + '</span><span class="med-when">' + esc(when) + '</span>' +
-            (d.state === 'due' || d.state === 'late' ? '<button type="button" class="med-give" data-med-give="' + esc(d.name) + '">Verdim</button>' : '') + '</div>';
+            ((d.state === 'due' || d.state === 'late') && !later ? '<button type="button" class="med-give" data-med-give="' + esc(d.name) + '">Verdim</button>' : '') + '</div>';
         }).join('');
       }
 
-      // "Verdim": İlaç formunu bu ilaçla hazır aç
-      function openMedRecord(name) {
-        openNewRecord('İlaç');
-        setChipValue('ilacSecimi', name);
-        $('ilacDigerText').classList.add('hidden');
-        setNow();
-        saveDraftNow();
+      // "Verdim": şimdiki saatle hemen kaydeder; birkaç saniye "Geri al" görünür. Başka saat için + > İlaç
+      function giveMed(name) {
+        if (!state.userName) { alert('Profil bilgisi henüz yüklenmedi, birkaç saniye sonra tekrar deneyin.'); return; }
+        var now = istanbulNow(), t = hhmm(now.m), id = newId();
+        var p = { id: id, kind: 'İlaç', dolduran: state.userName, olayZamani: now.iso + 'T' + t, kayitTuru: 'Diğer', neOldu: KINDS['İlaç'].event, ilac: name, not: '' };
+        if (!queueRecord(p)) return;
+        renderMeds();
+        showUndo('💊 ' + name + ' verildi · ' + t, function() { undoRecord(id); });
+      }
+
+      var undoAction = null, undoTimer = null;
+      function showUndo(text, action) {
+        clearTimeout(undoTimer);
+        $('undoText').textContent = text;
+        undoAction = action;
+        $('undoBar').classList.remove('hidden');
+        undoTimer = setTimeout(hideUndo, 8000);
+      }
+      function hideUndo() { clearTimeout(undoTimer); undoAction = null; $('undoBar').classList.add('hidden'); }
+
+      // Gönderimi başlamamışsa kuyruktan çıkarmak yeter; başladıysa veya bittiyse kayıt silinir
+      function undoRecord(id) {
+        var waiting = readOutbox().some(function(x) { return x.p.id === id; });
+        writeOutbox(readOutbox().filter(function(x) { return x.p.id !== id; }));
+        renderOutbox();
+        renderMeds();
+        showToast('Geri alındı');
+        if (waiting && outboxSending !== id) return;
+        apiCall('deleteRecord', [id]).then(function(res) {
+          if (res && res.status) renderStatus(res.status);
+          historyCacheClear();
+        }, function(err) {
+          if (!/bulunamadı/.test(errMsg(err))) alert('Geri alınamadı: ' + errMsg(err) + '\nKaydı Geçmiş’ten silebilirsiniz.');
+        });
       }
 
       var medEditing = null, medMode = 'need';
@@ -4056,6 +4179,7 @@
           if (target.id === 'btnFeedStart') { startFeed(); return; }
           if (target.hasAttribute('data-run-stop')) { if (currentTab !== 'new') openNewRecord('Beslenme'); stopRunning(); return; }
           if (target.hasAttribute('data-run-fix')) { fixRunning(''); return; }
+          if (target.hasAttribute('data-run-pause')) { togglePause(); return; }
           if (target.hasAttribute('data-run-del')) { cancelRunning(); return; }
           if (target.hasAttribute('data-run-switch')) { switchSide(); return; }
           if (target.id === 'btnFilter') { openFilter(); return; }
@@ -4107,7 +4231,8 @@
           if (target.id === 'btnMedSave') { saveMed(); return; }
           if (target.id === 'btnMedCancel') { hideModal('medModalBackdrop'); return; }
           if (target.id === 'btnMedDelete') { deleteMed(); return; }
-          if (target.hasAttribute('data-med-give')) { openMedRecord(target.getAttribute('data-med-give')); return; }
+          if (target.hasAttribute('data-med-give')) { giveMed(target.getAttribute('data-med-give')); return; }
+          if (target.id === 'btnUndo') { var undo = undoAction; hideUndo(); if (undo) undo(); return; }
           if (target.hasAttribute('data-draft-del')) { deleteDraft(target.getAttribute('data-draft-del')); return; }
           if (target.hasAttribute('data-editplanstep')) { stepEditPlan(Number(target.getAttribute('data-editplanstep'))); return; }
           if (target.hasAttribute('data-planstep')) { stepPlan(Number(target.getAttribute('data-planstep'))); return; }
@@ -4517,7 +4642,7 @@
        * KAYDET'e basınca kayıt önce telefona yazılır, form hemen temizlenir; gönderim arka planda yapılır.
        * İnternet yoksa sırada bekler. Aynı kayıt iki kez giderse sunucu ikincisini yok sayar (formId). */
 
-      var OUTBOX_KEY = 'bt_outbox', outboxBusy = false, outboxTimer = null;
+      var OUTBOX_KEY = 'bt_outbox', outboxBusy = false, outboxSending = '', outboxTimer = null;
 
       function readOutbox() { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]') || []; } catch (e) { return []; } }
       function writeOutbox(list) {
@@ -4525,12 +4650,23 @@
         catch (e) { return false; }
       }
 
+      function addToOutbox(payload) {
+        var list = readOutbox();
+        list.push({ p: payload, at: Date.now(), err: '' });
+        return writeOutbox(list);
+      }
+
+      // Formsuz kayıt ("Verdim"): kuyruğa yazıp gönderir, formlara dokunmaz
+      function queueRecord(payload) {
+        if (!addToOutbox(payload)) { alert('Telefonda yer yok, kayıt saklanamadı.'); return false; }
+        flushOutbox();
+        return true;
+      }
+
       function sendRecord(payload) {
         // Sunucunun kuralları burada da denenir: hatalı değer "Kaydedildi" denmeden, form doluyken söylenir
         try { if (BE) BE.checkRecord(payload); } catch (err) { alert(errMsg(err)); return; }
-        var list = readOutbox();
-        list.push({ p: payload, at: Date.now(), err: '' });
-        if (!writeOutbox(list)) { sendRecordDirect(payload); return; }  // telefona sığmadı (büyük fotoğraf): eski usul bekleyerek gönder
+        if (!addToOutbox(payload)) { sendRecordDirect(payload); return; }  // telefona sığmadı (büyük fotoğraf): eski usul bekleyerek gönder
         showToast('Kaydedildi 👶 Teşekkürler!');
         resetForm(payload.kind || payload.kayitTuru);
         flushOutbox();
@@ -4559,15 +4695,16 @@
         renderOutbox();
         if (!item || !hasServer()) return;
         outboxBusy = true;
+        outboxSending = item.p.id;
         renderOutbox();
         apiCall('saveRecord', [item.p]).then(function(res) {
-          outboxBusy = false;
+          outboxBusy = false; outboxSending = '';
           writeOutbox(readOutbox().filter(function(x) { return x.p.id !== item.p.id; }));
           if (res && res.status) renderStatus(res.status); else loadStatus();
           historyCacheClear();
           flushOutbox();
         }, function(err) {
-          outboxBusy = false;
+          outboxBusy = false; outboxSending = '';
           if (err.code === 'AUTH') { renderOutbox(); return; }            // girişten sonra devam eder
           if (err.retry || /meşgul/.test(err.message || '')) {             // geçici: biraz sonra tekrar dene
             outboxTimer = setTimeout(flushOutbox, err.network ? 30000 : 10000);
@@ -4577,6 +4714,7 @@
           var l = readOutbox();
           l.forEach(function(x) { if (x.p.id === item.p.id) x.err = errMsg(err); });
           writeOutbox(l);
+          renderMeds();
           flushOutbox();
         });
       }

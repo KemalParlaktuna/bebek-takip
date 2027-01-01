@@ -58,6 +58,21 @@ test('Günlük ilaç dozları', () => {
   assert.deepEqual(st.medEvents, [{ med: 'D', at: at('2026-11-16 08:40') }]);
 });
 
+test('Ana sayfa: son bez ve bugünün şeridi', () => {
+  const now = at('2026-11-16 12:00');
+  const st = L.computeStatus([
+    { type: 'Bez', wet: 1, dirty: 0, diaperStatus: 'Sadece çiş', eventAt: at('2026-11-15 22:00') },
+    { type: 'Beslenme', eventAt: at('2026-11-15 23:50'), items: [{ kind: 'meme', meme: 'Sol', sure: 15, startTime: '23:50' }, { kind: 'meme', meme: 'Sağ', sure: 10, startTime: '00:10' }] },
+    { type: 'Beslenme', eventAt: at('2026-11-16 08:00'), items: [{ kind: 'mama', ml: 60, startTime: '08:00' }] },
+    { type: 'Bez', wet: 1, dirty: 1, diaperStatus: 'Çiş + kaka', cream: 'Evet', eventAt: at('2026-11-16 08:30') }
+  ], now);
+  assert.deepEqual([st.lastDiaperTime, st.lastDiaper], ['08:30', 'Çiş + kaka · krem']);
+  assert.deepEqual([st.today.iso, st.today.feeds, st.today.wet, st.today.dirty], ['2026-11-16', 1, 1, 1]);
+  assert.deepEqual(st.today.timeline.map((e) => [e.m, e.t]), [[10, 'meme'], [480, 'bottle'], [510, 'both']], 'gece yarısından sonraki kalem bugünde');
+  const empty = L.computeStatus([], now);
+  assert.deepEqual([empty.lastDiaperTs, empty.today.feeds], [0, 0]);
+});
+
 test('Esnek ilaç planı: N günde 1, N bezde 1, başlangıç günü', () => {
   const ev = (med, s) => ({ med, at: at(s) });
   const now = at('2026-11-18 12:00');

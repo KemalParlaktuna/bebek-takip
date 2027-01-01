@@ -85,11 +85,13 @@ yazıp Playwright ile `index.html`'i açmak iyi çalıştı.
 - Kusma: Az / Orta / Fışkırır (`vomit`); fışkırır raporda uyarı. Beslenmede gaz ve gelme sorulmuyor.
 - 15 dk meme kuralı: aynı tarafta toplam <15 dk ise sonraki emzirme o memeyle başlar, kalan süre gösterilir.
 - Gece yarısı: saat seçilince gün kendiliğinden bulunur (00:10'da 23:55 = dün, formda "🌙 Dün …" notu); elle seçilen tarih korunur.
-  Beslenmenin günü `state.feedDate`'te (ilk kalem) tutulur, taslakta da saklanır. Düzenlemede `syncEditDay()`.
+  Beslenmenin günü `state.feedDate`'te (ilk kalem) tutulur, taslakta da saklanır. Düzenlemede `editDay()`.
 - Beslenme formu tek sayfa (ayrı pencere yok): kalem girişi (`state.ed`, `renderEditor`), sonraki beslenme planı (`state.planMin`, 0 = plan yok) ve not.
   "▶ Sol şimdi başladı" kalemi `running: true` ile hemen taslağa yazar; süre saatten hesaplanır, "Bıraktı" / öbür memeye geç / "Bitir ve kaydet" durdurur.
   "Ara ver" / "Devam et" aynı kalemi sürdürür (`pausedAt`, `pausedMs`, sadece taslakta); ara süreye ve 30 dk sınırına sayılmaz.
   Ana sayfada sayaç kartı görünür (sadece bu telefonda). 30 dk'yı aşarsa bitirirken süre sorulur (geçen süre hazır, 120 dk üstünde boş); "Daha önce bıraktı" ile her an düzeltilir. "Yanlış başladı, sil" (ana sayfada da) sadece süren kalemi siler. Süre ve ml boş gelir: ölçülmemiş değer kaydedilmez.
+- Düzenleme, yeni kayıt formunu dolu açar (`startEdit`, `fillForm`, `saveEdit`; `state.edit`). O sırada yarım kalan kayıtlar ve süren emzirme
+  `edit.draft`'ta bekler, çıkınca geri konur. Formda sorulmayan eski alanlar (krem, pişik, kaka rengi, gaz…) kayıttan korunur. Tür değiştirilemez.
 - İlaç planı: gerektiğinde / günde X kez / X günde 1 / X bezde 1; sayı, başlangıç günü ve saat kullanıcıdan.
   Bezle takip edilenler (ör. pişik kremi) ana sayfada ayrı şeritte "son verilişten beri X bez".
   Saatli dozda kayıt, doz aralığının en fazla dörtte biri kadar erkense o doza, değilse önceki doza (geç veriliş) sayılır.

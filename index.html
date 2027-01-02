@@ -207,31 +207,6 @@
     .status-item strong { display: block; font-size: 22px; font-weight: 800; color: var(--text); margin-top: 6px; line-height: 1.15; }
     .tile-time { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; font-weight: 600; }
     .status-sub { display: block; font-size: 12px; color: var(--tint-fg); margin-top: 8px; font-weight: 600; line-height: 1.35; }
-    .next-feed-banner {
-      grid-column: 1 / -1;
-      padding: 16px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #2563eb, #4f46e5);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 15px;
-      font-weight: 700;
-      box-shadow: 0 4px 14px rgba(37,99,235,0.28);
-    }
-    .next-feed-banner.soon { background: linear-gradient(135deg, #b45309, #9a3412); box-shadow: 0 4px 14px rgba(234,88,12,0.28); }
-    .next-feed-banner.late { background: linear-gradient(135deg, #dc2626, #991b1b); box-shadow: 0 4px 14px rgba(185,28,28,0.28); }
-    .next-feed-pill {
-      background: rgba(0,0,0,0.22);
-      color: #fff;
-      border-radius: 999px;
-      padding: 6px 12px;
-      font-size: 15px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
     .plan-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin-bottom: 6px; }
     .plan-step {
       height: 56px;
@@ -957,12 +932,17 @@
     .icon svg { width: 24px; height: 24px; }
     body.hero .top { position: relative; flex-wrap: wrap; padding-bottom: 22px; background: linear-gradient(180deg, var(--hero1), var(--hero2)); color: #fff; }
     body.hero .top h1 { visibility: hidden; }
-    #hero, #heroTitle { display: none; }
-    body.hero.home #hero { display: flex; flex: 0 0 100%; align-items: center; gap: 12px; min-height: 44px; margin-top: 2px; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+    #hero, #heroTitle, #btnProfile { display: none; }
+    body.hero.home #btnProfile { display: inline-flex; margin-left: -4px; }
+    body.hero.home #hero { display: block; flex: 0 0 100%; min-height: 88px; margin-top: 2px; }
     body.hero:not(.home) #heroTitle { display: block; flex: 0 0 100%; margin: 4px 0 0; font-size: 28px; }
-    #hero .avatar { width: 40px; height: 40px; border: 2px solid #fff8; }
-    .hero-text small { display: block; font-size: 13px; }
-    .hero-text b { display: block; font-size: 19px; line-height: 1.2; }
+    #btnProfile .avatar { width: 36px; height: 36px; border: 2px solid #fff8; }
+    #hero small, #hero > span { display: block; min-height: 20px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+    .hero-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 2px 0 4px; }
+    .hero-main b { font-size: 34px; font-weight: 800; line-height: 1.15; }
+    .hero-pill { padding: 5px 12px; border-radius: 99px; background: rgba(0,0,0,.22); font-size: 15px; font-weight: 800; white-space: nowrap; }
+    .hero-pill.soon { background: #fde68a; color: #6b3a00; }
+    .hero-pill.late { background: #fee2e2; color: #991b1b; }
     .avatar { background: var(--tint2); color: var(--tint-fg); }
 
     /* ---- Alt menü ---- */
@@ -1097,16 +1077,20 @@
   <!-- ÜST ALAN: ana sekmelerde kapak (ana sayfada profil, diğerlerinde sayfa adı); alt sayfalarda geri + başlık -->
   <header class="top" id="topBar">
     <button type="button" class="icon hidden" id="btnBack" aria-label="Geri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button type="button" class="icon" id="btnProfile" data-nav="profile" aria-label="Profilim">
+      <img class="avatar hidden" id="profileImg" alt="" referrerpolicy="no-referrer">
+      <span class="avatar" id="profileInitial">?</span>
+    </button>
     <h1 id="barTitle">Bebek Takip</h1>
     <nav class="top-icons" id="topIcons">
       <button type="button" class="icon" data-nav="notify" aria-label="Bildirimler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="bell-badge hidden" id="bellBadge"></b></button>
       <button type="button" class="icon" data-nav="settings" aria-label="Ayarlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </nav>
-    <button type="button" id="hero" data-nav="profile" aria-label="Profilim">
-      <img class="avatar hidden" id="profileImg" alt="" referrerpolicy="no-referrer">
-      <span class="avatar" id="profileInitial">?</span>
-      <span class="hero-text"><small>Hoş geldin</small><b id="heroName"></b></span>
-    </button>
+    <div id="hero" aria-live="off">
+      <small id="heroLabel"></small>
+      <div class="hero-main"><b id="heroBig">Yükleniyor...</b><span class="hero-pill hidden" id="heroPill"></span></div>
+      <span id="heroSub"></span>
+    </div>
     <h2 id="heroTitle"></h2>
   </header>
 
@@ -1126,10 +1110,6 @@
   <div id="viewHome">
     <div id="draftCards"></div>
     <div class="status-bar" id="statusBar">
-      <div class="next-feed-banner hidden" id="nextFeedBanner">
-        <span id="stNextFeedText">🍼 Sonraki beslenme</span>
-        <span class="next-feed-pill" id="stNextFeedBadge">-</span>
-      </div>
       <div class="status-item tile-feed">
         <div class="tile-label">🍼 Son Beslenme</div>
         <strong id="stFeed">Yükleniyor...</strong>
@@ -3496,8 +3476,7 @@
           setLast('stFeed', res.lastFeedTime, res.feedAgo);
           if (res.lastBreast) {
             var tm = Number(res.tailMinutes || 0);
-            feedSub.textContent = 'Son meme: ' + res.lastBreast + ' (' + tm + ' dk) → Sıradaki: ' + res.nextBreast +
-              (Number(res.nextRemaining) > 0 ? ' (yarım kaldı, ~' + res.nextRemaining + ' dk)' : '');
+            feedSub.textContent = 'Son meme: ' + res.lastBreast + ' (' + tm + ' dk)';   // sıradaki meme kapakta
           } else {
             feedSub.textContent = '';
           }
@@ -3519,6 +3498,7 @@
 
       function statusFailed(err) {
         $('stFeed').textContent = '-';
+        if (!lastStatus) $('heroBig').textContent = '–';
         showError('Durum yüklenemedi: ' + errMsg(err));
       }
 
@@ -3528,10 +3508,9 @@
           .withFailureHandler(statusFailed).getLastStatus();
       }
 
-      // Kapakta Google adı ve fotoğrafı; kayıtlarda "dolduran" olarak aile listesindeki ad
+      // Kapakta fotoğraf, profilde Google adı; kayıtlarda "dolduran" olarak aile listesindeki ad
       function showProfile(res) {
         var gname = res.displayName || res.defaultName || res.email.split('@')[0];
-        $('heroName').textContent = gname;
         $('profileNameBig').textContent = gname;
         $('accountEmail').textContent = res.email;
         $('profileInitial').textContent = $('profileInitialBig').textContent = gname.charAt(0).toLocaleUpperCase('tr');
@@ -4283,20 +4262,38 @@
         renderPlan();
       }
 
-      // Bilgi kartındaki "sonraki beslenmeye kalan" satırı; her dakika yenilenir
+      // Ana sayfanın kapağı: sonraki beslenme ve sıradaki meme; kalan süre her yarım dakikada yenilenir
       var nextFeedTs = 0;
 
       function renderNextFeed() {
-        var banner = $('nextFeedBanner');
-        if (!nextFeedTs || runningItem()) { banner.classList.add('hidden'); return; }
-        var diffMin = Math.round((nextFeedTs - Date.now()) / 60000);
-        banner.classList.remove('hidden');
-        banner.classList.toggle('soon', diffMin >= 0 && diffMin <= 15);
-        banner.classList.toggle('late', diffMin < 0);
-        $('stNextFeedText').textContent = '🍼 Sonraki beslenme: ' + clockText(new Date(nextFeedTs));
-        $('stNextFeedBadge').textContent = diffMin >= 0
-          ? (diffMin === 0 ? 'şimdi' : durText(diffMin) + ' kaldı')
-          : durText(-diffMin) + ' geçti';
+        var res = lastStatus, run = runningItem();
+        if (!res && !run) return;
+        var left = res ? Number(res.nextRemaining) || 0 : 0, rest = left > 0 ? ' (yarım kaldı, ~' + left + ' dk)' : '';
+        var label, big, sub = '', pill = '', cls = '';
+        if (run) {
+          label = run.pausedAt ? 'Emzirmeye ara verildi' : 'Emzirme sürüyor';
+          big = run.meme + ' meme';
+          sub = 'Başlangıç ' + run.startTime;
+        } else if (nextFeedTs) {
+          var diffMin = Math.round((nextFeedTs - Date.now()) / 60000);
+          label = '🍼 Sonraki beslenme';
+          big = clockText(new Date(nextFeedTs));
+          pill = diffMin === 0 ? 'şimdi' : diffMin > 0 ? durText(diffMin) + ' kaldı' : durText(-diffMin) + ' geçti';
+          cls = diffMin < 0 ? ' late' : diffMin <= 15 ? ' soon' : '';
+          if (res.nextBreast) sub = 'Sıradaki meme: ' + res.nextBreast + rest;
+        } else if (res.nextBreast) {
+          label = 'Sıradaki meme';
+          big = res.nextBreast;
+          sub = left > 0 ? 'Yarım kaldı, ~' + left + ' dk' : 'Sonraki beslenme planlanmadı';
+        } else {
+          label = '🍼 Sonraki beslenme';
+          big = 'Plan yok';
+        }
+        $('heroLabel').textContent = label;
+        $('heroBig').textContent = big;
+        $('heroSub').textContent = sub;
+        $('heroPill').textContent = pill;
+        $('heroPill').className = 'hero-pill' + cls + (pill ? '' : ' hidden');
       }
       setInterval(renderNextFeed, 30000);
 
